@@ -67,7 +67,12 @@ export default function Profile({ user }) {
           </div>
           <div style={{ display: "flex", gap: "0.5rem" }}>
             <span className="badge badge-green">
-              <ShieldCheck size={13} /> {user?.verified ? "Verified @kiit.ac.in" : "Unverified"}
+              <ShieldCheck size={13} />{" "}
+              {user?.verified
+                ? user?.role === "DRIVER"
+                  ? "Verified Driver"
+                  : "Verified @kiit.ac.in"
+                : "Unverified"}
             </span>
             <span className="badge badge-slate">Role: {user?.role}</span>
           </div>

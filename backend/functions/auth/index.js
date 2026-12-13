@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const db = require("../../shared/db");
 const {
+  isValidEmail,
   isValidKiitEmail,
   normalizeRole,
   canAccessPortal,
@@ -73,18 +74,22 @@ exports.handler = async (event) => {
         vehicle
       } = body;
 
-      if (!isValidKiitEmail(email)) {
-        return badRequest("Only verified @kiit.ac.in email addresses are permitted.");
+      const role = normalizeRole(requestedRole);
+      if (role === "STUDENT" && !isValidKiitEmail(email)) {
+        return badRequest("Only verified @kiit.ac.in email addresses are permitted for students.");
+      }
+      if (role === "DRIVER" && !isValidEmail(email)) {
+        return badRequest("Please enter a valid email address.");
       }
       if (!password || String(password).length < 6) {
         return badRequest("Password must be at least 6 characters.");
       }
       const displayName = (name || fullName || "").trim();
-      if (!displayName || !rollNumber) {
+      const normalizedRollNumber = String(rollNumber || "").trim();
+      if (!displayName || (role === "STUDENT" && !normalizedRollNumber)) {
         return badRequest("Full name and KIIT roll/ID number are required.");
       }
 
-      const role = normalizeRole(requestedRole);
       if (role === "DRIVER" && (!vehicle?.model?.trim() || !vehicle?.plateNumber?.trim())) {
         return badRequest("Drivers must provide verified vehicle model and registration plate number.");
       }
@@ -92,10 +97,11 @@ exports.handler = async (event) => {
       const normalizedEmail = email.trim().toLowerCase();
       const existing = await db.getUserByEmail(normalizedEmail);
       if (existing) {
-        return conflict("An account with this KIIT email already exists.");
+        return conflict("An account with this email already exists.");
       }
 
-      let userId = `${role === "DRIVER" ? "drv" : "stu"}-${String(rollNumber).trim()}-${crypto.randomUUID().slice(0, 4)}`;
+      const idSuffix = normalizedRollNumber || crypto.randomUUID().slice(0, 6);
+      let userId = `${role === "DRIVER" ? "drv" : "stu"}-${idSuffix}-${crypto.randomUUID().slice(0, 4)}`;
 
       if (isAwsCognitoEnabled()) {
         const {
@@ -112,7 +118,7 @@ exports.handler = async (event) => {
               { Name: "email", Value: normalizedEmail },
               { Name: "name", Value: displayName },
               { Name: "custom:role", Value: role },
-              { Name: "custom:rollNumber", Value: String(rollNumber).trim() }
+              { Name: "custom:rollNumber", Value: normalizedRollNumber }
             ]
           })
         );
@@ -142,8 +148,8 @@ exports.handler = async (event) => {
         role,
         verified: true,
         emailVerificationStatus: "VERIFIED",
-        rollNumber: String(rollNumber).trim(),
-        department: (department || "School of Computer Engineering (CSE)").trim(),
+        rollNumber: normalizedRollNumber,
+        department: (department || (role === "DRIVER" ? "Campus & City Driver" : "School of Computer Engineering (CSE)")).trim(),
         hostel: (hostel || "Campus Hostel").trim(),
         phone: (phone || "").trim(),
         vehicle:
@@ -179,7 +185,10 @@ exports.handler = async (event) => {
         recipientEmail: user.email,
         type: "WELCOME_VERIFIED",
         title: "Welcome to KIIT ShareRide",
-        message: `Your @kiit.ac.in ${role === "DRIVER" ? "Driver" : "Student"} profile is verified and active.`
+        message:
+          role === "DRIVER"
+            ? "Your Driver profile is verified and active."
+            : "Your @kiit.ac.in Student profile is verified and active."
       });
 
       let token = null;
@@ -253,14 +262,22 @@ exports.handler = async (event) => {
           );
           token = authRes.AuthenticationResult?.IdToken;
         } catch {
-          return unauthorized("Invalid @kiit.ac.in email or password.");
+          return unauthorized(
+            normalizeRole(portal) === "DRIVER"
+              ? "Invalid email or password."
+              : "Invalid @kiit.ac.in email or password."
+          );
         }
         if (!user) {
-          return unauthorized("Profile not found for this verified KIIT account.");
+          return unauthorized("Profile not found for this verified account.");
         }
       } else {
         if (!user || !db.verifyPassword(password, user.passwordHash)) {
-          return unauthorized("Invalid @kiit.ac.in email or password.");
+          return unauthorized(
+            normalizeRole(portal) === "DRIVER"
+              ? "Invalid email or password."
+              : "Invalid @kiit.ac.in email or password."
+          );
         }
         // Seamless upgrade from legacy sha256 to salted scrypt on login
         if (user.passwordHash && !user.passwordHash.startsWith("scrypt$")) {
@@ -291,8 +308,8 @@ exports.handler = async (event) => {
 
     if (method === "POST" && path.endsWith("/auth/forgot-password")) {
       const { email } = parseBody(event);
-      if (!isValidKiitEmail(email)) {
-        return badRequest("Enter a valid @kiit.ac.in email.");
+      if (!isValidEmail(email)) {
+        return badRequest("Enter a valid email address.");
       }
       const normalizedEmail = email.trim().toLowerCase();
       const user = await db.getUserByEmail(normalizedEmail);

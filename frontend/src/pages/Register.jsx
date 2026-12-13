@@ -28,8 +28,13 @@ export default function Register() {
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
-    if (!form.email.trim().toLowerCase().endsWith("@kiit.ac.in")) {
-      setError("Only verified @kiit.ac.in university emails are permitted.");
+    const normalizedEmail = form.email.trim().toLowerCase();
+    if (form.role === "STUDENT" && !normalizedEmail.endsWith("@kiit.ac.in")) {
+      setError("Only verified @kiit.ac.in university emails are permitted for students.");
+      return;
+    }
+    if (form.role === "DRIVER" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setError("Please enter a valid email address.");
       return;
     }
     if (form.role === "DRIVER" && (!form.vehicleModel.trim() || !form.plateNumber.trim())) {
@@ -73,7 +78,13 @@ export default function Register() {
         <div className="card">
           <h1 style={{ marginTop: 0, fontSize: "1.6rem" }}>Register for KIIT ShareRide</h1>
           <p style={{ color: "var(--slate-600)", marginTop: "0.25rem", marginBottom: "1rem" }}>
-            Select your account role. Verified <strong>@kiit.ac.in</strong> email is enforced via Amazon Cognito.
+            {form.role === "DRIVER" ? (
+              "Drivers can register with any valid email address."
+            ) : (
+              <>
+                Select your account role. Verified <strong>@kiit.ac.in</strong> email is enforced via Amazon Cognito.
+              </>
+            )}
           </p>
 
           <div
@@ -113,12 +124,14 @@ export default function Register() {
                 />
               </div>
               <div className="form-group">
-                <label className="form-label" htmlFor="reg-roll">KIIT Roll / ID Number</label>
+                <label className="form-label" htmlFor="reg-roll">
+                  {form.role === "DRIVER" ? "Driver ID / License Number (Optional)" : "KIIT Roll / ID Number"}
+                </label>
                 <input
                   id="reg-roll"
-                  required
+                  required={form.role === "STUDENT"}
                   className="input"
-                  placeholder="2205999"
+                  placeholder={form.role === "DRIVER" ? "OD-02-DL-2026" : "2205999"}
                   value={form.rollNumber}
                   onChange={(e) => updateField("rollNumber", e.target.value)}
                 />
@@ -126,13 +139,15 @@ export default function Register() {
             </div>
 
             <div className="form-group">
-              <label className="form-label" htmlFor="reg-email">KIIT Email Address</label>
+              <label className="form-label" htmlFor="reg-email">
+                {form.role === "DRIVER" ? "Email Address" : "KIIT Email Address"}
+              </label>
               <input
                 id="reg-email"
                 type="email"
                 required
                 className="input"
-                placeholder="2205999@kiit.ac.in"
+                placeholder={form.role === "DRIVER" ? "driver@example.com" : "2205999@kiit.ac.in"}
                 value={form.email}
                 onChange={(e) => updateField("email", e.target.value)}
               />
@@ -243,7 +258,9 @@ export default function Register() {
             <button type="submit" className="btn btn-primary" disabled={loading}>
               <UserPlus size={17} />
               {loading
-                ? "Verifying @kiit.ac.in..."
+                ? form.role === "DRIVER"
+                  ? "Creating Driver Account..."
+                  : "Verifying @kiit.ac.in..."
                 : `Create ${form.role === "DRIVER" ? "Driver" : "Student"} Account`}
             </button>
           </form>

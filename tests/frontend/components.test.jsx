@@ -12,6 +12,7 @@ import Home from "../../frontend/src/pages/Home";
 import Navbar from "../../frontend/src/components/Navbar";
 import StudentHome from "../../frontend/src/pages/StudentHome";
 import DriverHistory from "../../frontend/src/pages/DriverHistory";
+import Login from "../../frontend/src/pages/Login";
 
 describe("KIIT ShareRide Frontend Components", () => {
   it("renders RideCard with Smart Match badge and sends seat request", () => {
@@ -425,5 +426,22 @@ describe("KIIT ShareRide Frontend Components", () => {
     expect(screen.queryByText(/Est\. CO₂ Avoided/i)).not.toBeInTheDocument();
 
     vi.unstubAllGlobals();
+  });
+
+  it("hides Create Account and switches to normal Email Address in Driver portal sign-in", () => {
+    render(
+      <MemoryRouter>
+        <Login />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText("Create Account")).toBeInTheDocument();
+    expect(screen.getByLabelText("KIIT Email")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Driver Portal/i }));
+
+    expect(screen.queryByText("Create Account")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Email Address")).toBeInTheDocument();
+    expect(screen.queryByLabelText("KIIT Email")).not.toBeInTheDocument();
   });
 });

@@ -79,7 +79,13 @@ export default function Login() {
         <div className="card">
           <h1 style={{ marginTop: 0, fontSize: "1.6rem" }}>KIIT ShareRide Sign In</h1>
           <p style={{ color: "var(--slate-600)", marginTop: "0.25rem", marginBottom: "1rem" }}>
-            Choose your portal and sign in with your verified <strong>@kiit.ac.in</strong> account.
+            {portal === "DRIVER" ? (
+              "Sign in to the Driver portal with your registered email account."
+            ) : (
+              <>
+                Choose your portal and sign in with your verified <strong>@kiit.ac.in</strong> account.
+              </>
+            )}
           </p>
 
           {!resetMode ? (
@@ -125,13 +131,15 @@ export default function Login() {
 
               <form onSubmit={handleSubmit} className="form-grid">
                 <div className="form-group">
-                  <label className="form-label" htmlFor="login-email">KIIT Email</label>
+                  <label className="form-label" htmlFor="login-email">
+                    {portal === "DRIVER" ? "Email Address" : "KIIT Email"}
+                  </label>
                   <input
                     id="login-email"
                     type="email"
                     required
                     className="input"
-                    placeholder="2205101@kiit.ac.in"
+                    placeholder={portal === "DRIVER" ? "driver@example.com" : "2205288@kiit.ac.in"}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
@@ -171,9 +179,11 @@ export default function Login() {
                   <KeyRound size={14} /> Forgot Password?
                 </button>
 
-                <Link to="/register" style={{ color: "var(--emerald-700)", fontWeight: 600, fontSize: "0.88rem" }}>
-                  Create Account
-                </Link>
+                {portal === "STUDENT" && (
+                  <Link to="/register" style={{ color: "var(--emerald-700)", fontWeight: 600, fontSize: "0.88rem" }}>
+                    Create Account
+                  </Link>
+                )}
               </div>
 
               <div style={{ marginTop: "1.2rem", paddingTop: "1rem", borderTop: "1px solid var(--slate-200)" }}>
@@ -208,12 +218,14 @@ export default function Login() {
               {resetStep === 1 ? (
                 <form onSubmit={handleRequestReset} className="form-grid">
                   <div className="form-group">
-                    <label className="form-label">Registered KIIT Email</label>
+                    <label className="form-label">
+                      {portal === "DRIVER" ? "Registered Email" : "Registered KIIT Email"}
+                    </label>
                     <input
                       type="email"
                       required
                       className="input"
-                      placeholder="2205101@kiit.ac.in"
+                      placeholder={portal === "DRIVER" ? "driver@example.com" : "2205288@kiit.ac.in"}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                     />

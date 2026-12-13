@@ -433,3 +433,48 @@ test("Auth handler uses salted scrypt hashing, enforces KIIT RBAC, and Express s
     server.close();
   }
 });
+
+test("Driver accounts can register and sign in with any normal email while Students still require @kiit.ac.in", async () => {
+  db.resetLocalStore();
+
+  const stuBad = await authHandler({
+    httpMethod: "POST",
+    path: "/api/auth/register",
+    body: JSON.stringify({
+      role: "STUDENT",
+      name: "Non KIIT Student",
+      email: "student@gmail.com",
+      rollNumber: "2205991",
+      password: "Password@123"
+    })
+  });
+  assert.equal(stuBad.statusCode, 400);
+
+  const drvGood = await authHandler({
+    httpMethod: "POST",
+    path: "/api/auth/register",
+    body: JSON.stringify({
+      role: "DRIVER",
+      name: "External Cab Driver",
+      email: "cab.driver@gmail.com",
+      phone: "+919876540099",
+      password: "Password@123",
+      vehicle: { type: "CAR", model: "Swift Dzire", plateNumber: "OD-02-XY-1234" }
+    })
+  });
+  assert.equal(drvGood.statusCode, 201);
+  const drvBody = JSON.parse(drvGood.body);
+  assert.equal(drvBody.user.role, "DRIVER");
+  assert.equal(drvBody.user.email, "cab.driver@gmail.com");
+
+  const drvLogin = await authHandler({
+    httpMethod: "POST",
+    path: "/api/auth/login",
+    body: JSON.stringify({
+      email: "cab.driver@gmail.com",
+      password: "Password@123",
+      portal: "DRIVER"
+    })
+  });
+  assert.equal(drvLogin.statusCode, 200);
+});

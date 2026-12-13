@@ -4,10 +4,16 @@ const TOKEN_SECRET = process.env.LOCAL_JWT_SECRET || "kiit-shareride-local-dev-s
 const ALLOWED_DOMAIN = (process.env.ALLOWED_EMAIL_DOMAIN || "kiit.ac.in").toLowerCase();
 const VALID_ROLES = new Set(["STUDENT", "DRIVER"]);
 
-function isValidKiitEmail(email) {
+function isValidEmail(email) {
   if (!email || typeof email !== "string") return false;
   const normalized = email.trim().toLowerCase();
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) && normalized.endsWith(`@${ALLOWED_DOMAIN}`);
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized);
+}
+
+function isValidKiitEmail(email) {
+  if (!isValidEmail(email)) return false;
+  const normalized = email.trim().toLowerCase();
+  return normalized.endsWith(`@${ALLOWED_DOMAIN}`);
 }
 
 function normalizeRole(role) {
@@ -106,6 +112,7 @@ function getAuthUser(event) {
 module.exports = {
   ALLOWED_DOMAIN,
   VALID_ROLES,
+  isValidEmail,
   isValidKiitEmail,
   normalizeRole,
   canAccessPortal,
