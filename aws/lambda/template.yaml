@@ -23,8 +23,6 @@ Globals:
         APP_MODE: aws
         ALLOWED_EMAIL_DOMAIN: !Ref AllowedEmailDomain
         SES_SENDER_EMAIL: !Ref SesSenderEmail
-        COGNITO_USER_POOL_ID: !Ref StudentUserPool
-        COGNITO_CLIENT_ID: !Ref StudentUserPoolClient
         USERS_TABLE: !Ref UsersTable
         RIDES_TABLE: !Ref RidesTable
         BOOKINGS_TABLE: !Ref BookingsTable
@@ -97,8 +95,20 @@ Resources:
         AllowMethods: "'GET,POST,PUT,PATCH,DELETE,OPTIONS'"
         AllowHeaders: "'Content-Type,Authorization'"
         AllowOrigin: !Sub "'${CorsOrigin}'"
+      GatewayResponses:
+        DEFAULT_4XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: "'*'"
+              Access-Control-Allow-Headers: "'Content-Type,Authorization'"
+        DEFAULT_5XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: "'*'"
+              Access-Control-Allow-Headers: "'Content-Type,Authorization'"
       Auth:
         DefaultAuthorizer: CognitoAuthorizer
+        AddDefaultAuthorizerToCorsPreflight: false
         Authorizers:
           CognitoAuthorizer:
             UserPoolArn: !GetAtt StudentUserPool.Arn
@@ -313,6 +323,7 @@ Resources:
         - DynamoDBReadPolicy: { TableName: !Ref RidesTable }
         - DynamoDBReadPolicy: { TableName: !Ref BookingsTable }
         - DynamoDBReadPolicy: { TableName: !Ref FareModelTable }
+        - DynamoDBReadPolicy: { TableName: !Ref UsersTable }
       Events:
         GetLocations:
           Type: Api
@@ -344,13 +355,17 @@ Resources:
           Properties: { RestApiId: !Ref ShareRideApi, Path: /api/rides/match, Method: GET }
         GetRideById:
           Type: Api
-          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/rides/{id}, Method: GET }
+          Properties: { RestApiId: !Ref ShareRideApi, Path: '/api/rides/{id}', Method: GET }
 
   AuthAndProfileFunction:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: ../../backend/
       Handler: functions/auth/index.handler
+      Environment:
+        Variables:
+          COGNITO_USER_POOL_ID: !Ref StudentUserPool
+          COGNITO_CLIENT_ID: !Ref StudentUserPoolClient
       Policies:
         - DynamoDBCrudPolicy: { TableName: !Ref UsersTable }
         - DynamoDBCrudPolicy: { TableName: !Ref RidesTable }
@@ -441,6 +456,7 @@ Resources:
         - DynamoDBCrudPolicy: { TableName: !Ref BookingsTable }
         - DynamoDBCrudPolicy: { TableName: !Ref TripsTable }
         - DynamoDBCrudPolicy: { TableName: !Ref NotificationsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref UsersTable }
         - Statement:
             - Effect: Allow
               Action: [ses:SendEmail, sns:Publish]
@@ -448,10 +464,10 @@ Resources:
       Events:
         PatchRide:
           Type: Api
-          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/rides/{id}, Method: PATCH }
+          Properties: { RestApiId: !Ref ShareRideApi, Path: '/api/rides/{id}', Method: PATCH }
         DeleteRide:
           Type: Api
-          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/rides/{id}, Method: DELETE }
+          Properties: { RestApiId: !Ref ShareRideApi, Path: '/api/rides/{id}', Method: DELETE }
 
   BookRideFunction:
     Type: AWS::Serverless::Function
@@ -496,19 +512,19 @@ Resources:
           Properties: { RestApiId: !Ref ShareRideApi, Path: /api/bookings/driver, Method: GET }
         AcceptBooking:
           Type: Api
-          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/bookings/{id}/accept, Method: PATCH }
+          Properties: { RestApiId: !Ref ShareRideApi, Path: '/api/bookings/{id}/accept', Method: PATCH }
         RejectBooking:
           Type: Api
-          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/bookings/{id}/reject, Method: PATCH }
+          Properties: { RestApiId: !Ref ShareRideApi, Path: '/api/bookings/{id}/reject', Method: PATCH }
         CancelBooking:
           Type: Api
-          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/bookings/{id}/cancel, Method: PATCH }
+          Properties: { RestApiId: !Ref ShareRideApi, Path: '/api/bookings/{id}/cancel', Method: PATCH }
         GetMyTrips:
           Type: Api
           Properties: { RestApiId: !Ref ShareRideApi, Path: /api/trips/my, Method: GET }
         CompleteTrip:
           Type: Api
-          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/trips/{id}/complete, Method: PATCH }
+          Properties: { RestApiId: !Ref ShareRideApi, Path: '/api/trips/{id}/complete', Method: PATCH }
 
   NotificationsFunction:
     Type: AWS::Serverless::Function

@@ -40,37 +40,45 @@ async function sendNotification({
   let externalMessageId = `local-ses-${crypto.randomUUID().slice(0, 8)}`;
 
   if (isAwsMode()) {
-    // 1. Amazon SES Email Notification
+    // 1. Amazon SES Email Notification (non-fatal if SES sandbox email is unverified)
     const targetEmail = recipientEmail || (await db.getUserById(userId))?.email;
     const senderEmail = process.env.SES_SENDER_EMAIL;
     if (targetEmail && senderEmail) {
-      const { SendEmailCommand } = require("@aws-sdk/client-ses");
-      const sesRes = await getSesClient().send(
-        new SendEmailCommand({
-          Source: senderEmail,
-          Destination: { ToAddresses: [targetEmail] },
-          Message: {
-            Subject: { Data: title, Charset: "UTF-8" },
-            Body: {
-              Text: { Data: `${message}\n\n— KIIT ShareRide`, Charset: "UTF-8" }
+      try {
+        const { SendEmailCommand } = require("@aws-sdk/client-ses");
+        const sesRes = await getSesClient().send(
+          new SendEmailCommand({
+            Source: senderEmail,
+            Destination: { ToAddresses: [targetEmail] },
+            Message: {
+              Subject: { Data: title, Charset: "UTF-8" },
+              Body: {
+                Text: { Data: `${message}\n\n— KIIT ShareRide`, Charset: "UTF-8" }
+              }
             }
-          }
-        })
-      );
-      externalMessageId = sesRes.MessageId || externalMessageId;
-      deliveryChannel = "AMAZON_SES";
+          })
+        );
+        externalMessageId = sesRes.MessageId || externalMessageId;
+        deliveryChannel = "AMAZON_SES";
+      } catch (sesErr) {
+        console.warn("SES notification skipped:", sesErr.message);
+      }
     }
 
     // 2. Optional Amazon SNS fan-out topic
     if (process.env.SNS_RIDE_ALERTS_TOPIC_ARN) {
-      const { PublishCommand } = require("@aws-sdk/client-sns");
-      await getSnsClient().send(
-        new PublishCommand({
-          TopicArn: process.env.SNS_RIDE_ALERTS_TOPIC_ARN,
-          Subject: title.slice(0, 99),
-          Message: JSON.stringify({ userId, type, title, message, rideId, bookingId })
-        })
-      );
+      try {
+        const { PublishCommand } = require("@aws-sdk/client-sns");
+        await getSnsClient().send(
+          new PublishCommand({
+            TopicArn: process.env.SNS_RIDE_ALERTS_TOPIC_ARN,
+            Subject: title.slice(0, 99),
+            Message: JSON.stringify({ userId, type, title, message, rideId, bookingId })
+          })
+        );
+      } catch (snsErr) {
+        console.warn("SNS publish skipped:", snsErr.message);
+      }
     }
   }
 
