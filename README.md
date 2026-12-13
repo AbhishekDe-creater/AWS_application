@@ -131,3 +131,4 @@ cd frontend && npm test
 - [Features & Smart Matching](docs/features.md)
 - [Database Design](docs/database-design.md)
 - [API Routes Reference](backend/api/routes.md)
+Live project demo url - https://preview-3csb--kiit-shareride.amplify.app/

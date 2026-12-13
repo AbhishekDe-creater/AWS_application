@@ -179,11 +179,9 @@ export default function Login() {
                   <KeyRound size={14} /> Forgot Password?
                 </button>
 
-                {portal === "STUDENT" && (
-                  <Link to="/register" style={{ color: "var(--emerald-700)", fontWeight: 600, fontSize: "0.88rem" }}>
-                    Create Account
-                  </Link>
-                )}
+                <Link to="/register" style={{ color: "var(--emerald-700)", fontWeight: 600, fontSize: "0.88rem" }}>
+                  Create Account
+                </Link>
               </div>
 
               <div style={{ marginTop: "1.2rem", paddingTop: "1rem", borderTop: "1px solid var(--slate-200)" }}>

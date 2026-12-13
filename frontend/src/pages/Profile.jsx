@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { Leaf, Award, Car, Save, ShieldCheck, AlertTriangle } from "lucide-react";
 import { authService } from "../services/authService";
+import { bookingService } from "../services/bookingService";
 import { formatDateTime } from "../assets/locations";
+import { computeCumulativeStudentStats } from "../utils/savingsStats";
 
 export default function Profile({ user }) {
+  const [liveUser, setLiveUser] = useState(user);
   const [form, setForm] = useState({
     name: user?.name || user?.fullName || "",
     department: user?.department || "",
@@ -13,20 +16,29 @@ export default function Profile({ user }) {
     vehicleModel: user?.vehicle?.model || "",
     plateNumber: user?.vehicle?.plateNumber || ""
   });
+  const [bookings, setBookings] = useState([]);
   const [trips, setTrips] = useState([]);
   const [reports, setReports] = useState([]);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
   useEffect(() => {
-    authService
-      .getProfile()
-      .then((res) => {
+    setLiveUser(user);
+  }, [user]);
+
+  useEffect(() => {
+    Promise.all([
+      authService.getProfile(),
+      user?.role === "STUDENT" ? bookingService.getMyBookings().catch(() => ({ bookings: [] })) : Promise.resolve({ bookings: [] })
+    ])
+      .then(([res, bRes]) => {
+        if (res?.user) setLiveUser(res.user);
         setTrips(res.trips || []);
         setReports(res.reports || []);
+        setBookings(bRes?.bookings || []);
       })
       .catch(() => {});
-  }, []);
+  }, [user?.role]);
 
   async function handleSave(e) {
     e.preventDefault();
@@ -57,24 +69,36 @@ export default function Profile({ user }) {
     }
   }
 
+  const studentStats =
+    liveUser?.role === "STUDENT"
+      ? computeCumulativeStudentStats({ user: liveUser, bookings, trips })
+      : null;
+  const displayedCo2Saved =
+    studentStats ? studentStats.totalCo2SavedKg : liveUser?.co2SavedKg || 0;
+  const displayedMoneySaved =
+    studentStats ? studentStats.totalMoneySavedInr : liveUser?.moneySavedInr || 0;
+  const displayedRidesShared = studentStats
+    ? (liveUser?.ridesTaken || 0) + studentStats.upcomingConfirmedBookings.length
+    : (liveUser?.ridesOffered || 0) + (liveUser?.ridesTaken || 0);
+
   return (
     <section className="page-section">
       <div className="container" style={{ maxWidth: "880px" }}>
         <div className="page-header">
           <div>
-            <h1>{user?.role === "DRIVER" ? "Driver Profile" : "Student Profile"}</h1>
-            <p>{user?.email} • Roll/ID: {user?.rollNumber}</p>
+            <h1>{liveUser?.role === "DRIVER" ? "Driver Profile" : "Student Profile"}</h1>
+            <p>{liveUser?.email}{liveUser?.rollNumber ? ` • Roll/ID: ${liveUser.rollNumber}` : ""}</p>
           </div>
           <div style={{ display: "flex", gap: "0.5rem" }}>
             <span className="badge badge-green">
               <ShieldCheck size={13} />{" "}
-              {user?.verified
-                ? user?.role === "DRIVER"
+              {liveUser?.verified
+                ? liveUser?.role === "DRIVER"
                   ? "Verified Driver"
                   : "Verified @kiit.ac.in"
                 : "Unverified"}
             </span>
-            <span className="badge badge-slate">Role: {user?.role}</span>
+            <span className="badge badge-slate">Role: {liveUser?.role}</span>
           </div>
         </div>
 
@@ -84,7 +108,7 @@ export default function Profile({ user }) {
               <Leaf size={18} /> Est. CO₂ Avoided
             </div>
             <div style={{ fontSize: "1.75rem", fontWeight: 800, marginTop: "0.35rem" }}>
-              {user?.co2SavedKg || 0} kg
+              {displayedCo2Saved} kg
             </div>
             <div style={{ fontSize: "0.74rem", color: "var(--slate-600)" }}>Estimated environmental impact</div>
           </div>
@@ -94,7 +118,7 @@ export default function Profile({ user }) {
               <Award size={18} /> Est. Money Saved
             </div>
             <div style={{ fontSize: "1.75rem", fontWeight: 800, marginTop: "0.35rem" }}>
-              ₹{user?.moneySavedInr || 0}
+              ₹{displayedMoneySaved}
             </div>
             <div style={{ fontSize: "0.74rem", color: "var(--slate-600)" }}>Informational savings estimate</div>
           </div>
@@ -104,7 +128,7 @@ export default function Profile({ user }) {
               <Car size={18} /> Total Rides Shared
             </div>
             <div style={{ fontSize: "1.75rem", fontWeight: 800, marginTop: "0.35rem" }}>
-              {(user?.ridesOffered || 0) + (user?.ridesTaken || 0)}
+              {displayedRidesShared}
             </div>
           </div>
         </div>

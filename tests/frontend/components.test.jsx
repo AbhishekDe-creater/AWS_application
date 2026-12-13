@@ -13,6 +13,7 @@ import Navbar from "../../frontend/src/components/Navbar";
 import StudentHome from "../../frontend/src/pages/StudentHome";
 import DriverHistory from "../../frontend/src/pages/DriverHistory";
 import Login from "../../frontend/src/pages/Login";
+import Profile from "../../frontend/src/pages/Profile";
 
 describe("KIIT ShareRide Frontend Components", () => {
   it("renders RideCard with Smart Match badge and sends seat request", () => {
@@ -428,7 +429,7 @@ describe("KIIT ShareRide Frontend Components", () => {
     vi.unstubAllGlobals();
   });
 
-  it("hides Create Account and switches to normal Email Address in Driver portal sign-in", () => {
+  it("shows Create Account and switches to normal Email Address in Driver portal sign-in", () => {
     render(
       <MemoryRouter>
         <Login />
@@ -440,8 +441,80 @@ describe("KIIT ShareRide Frontend Components", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Driver Portal/i }));
 
-    expect(screen.queryByText("Create Account")).not.toBeInTheDocument();
+    expect(screen.getByText("Create Account")).toBeInTheDocument();
     expect(screen.getByLabelText("Email Address")).toBeInTheDocument();
     expect(screen.queryByLabelText("KIIT Email")).not.toBeInTheDocument();
+  });
+
+  it("renders cumulative CO2 avoided and money saved on Student Profile", async () => {
+    const fetchMock = vi.fn(async (url) => {
+      if (String(url).includes("/bookings/my")) {
+        return {
+          ok: true,
+          json: async () => ({
+            bookings: [
+              {
+                bookingId: "bkg-1",
+                rideId: "ride-300",
+                vehicleType: "EV",
+                distanceKm: 10,
+                totalFare: 300,
+                peopleSharing: 3,
+                estimatedContribution: 100,
+                estimatedSavingsInr: 200,
+                estimatedCo2SavedKg: 1.6,
+                status: "CONFIRMED"
+              }
+            ]
+          })
+        };
+      }
+      if (String(url).includes("/profile")) {
+        return {
+          ok: true,
+          json: async () => ({
+            user: {
+              userId: "stu-2205288",
+              role: "STUDENT",
+              name: "Sneha Patnaik",
+              email: "2205288@kiit.ac.in",
+              rollNumber: "2205288",
+              verified: true,
+              moneySavedInr: 0,
+              co2SavedKg: 0,
+              ridesTaken: 0
+            },
+            trips: [],
+            reports: []
+          })
+        };
+      }
+      return { ok: true, json: async () => ({}) };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <MemoryRouter>
+        <Profile
+          user={{
+            userId: "stu-2205288",
+            role: "STUDENT",
+            name: "Sneha Patnaik",
+            email: "2205288@kiit.ac.in",
+            rollNumber: "2205288",
+            verified: true,
+            moneySavedInr: 0,
+            co2SavedKg: 0
+          }}
+        />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("₹200")).toBeInTheDocument();
+      expect(screen.getByText("1.6 kg")).toBeInTheDocument();
+    });
+
+    vi.unstubAllGlobals();
   });
 });
