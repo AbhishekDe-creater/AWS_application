@@ -1,3 +1,5 @@
+import { BHUBANESWAR_ROUTE_ESTIMATES, ROUTE_DATA_NOTICE } from "./bhubaneswarRoutes";
+
 export const KIIT_PLACES = [
   { name: "KIIT Campus 15", lat: 20.3545, lng: 85.8187, zone: "kiit_campus", isHub: true },
   { name: "KIIT Campus 6", lat: 20.353, lng: 85.82, zone: "kiit_campus", isHub: true },
@@ -8,16 +10,22 @@ export const KIIT_PLACES = [
   { name: "QC-4 Hostel", lat: 20.351, lng: 85.816, zone: "kiit_campus", isHub: false },
   { name: "KIIT Square", lat: 20.3536, lng: 85.8264, zone: "kiit_campus", isHub: true },
   { name: "Patia Square", lat: 20.3568, lng: 85.8249, zone: "kiit_campus", isHub: true },
+  { name: "Shikhar Chandi Temple", lat: 20.3712, lng: 85.8143, zone: "kiit_campus", isHub: false },
   { name: "Infocity Square", lat: 20.3377, lng: 85.814, zone: "kiit_campus", isHub: true },
+  { name: "Rail Vihar", lat: 20.3282, lng: 85.8205, zone: "north_bbsr", isHub: false },
   { name: "Sailashree Vihar", lat: 20.3338, lng: 85.8087, zone: "north_bbsr", isHub: false },
   { name: "Chandrasekharpur", lat: 20.3267, lng: 85.8185, zone: "north_bbsr", isHub: true },
   { name: "Kalinga Hospital Square", lat: 20.3208, lng: 85.8173, zone: "north_bbsr", isHub: false },
   { name: "Nandankanan", lat: 20.3974, lng: 85.8178, zone: "north_bbsr", isHub: false },
+  { name: "Ekamra Kanan", lat: 20.3046, lng: 85.8049, zone: "central_bbsr", isHub: false },
   { name: "Jaydev Vihar", lat: 20.2961, lng: 85.817, zone: "central_bbsr", isHub: true },
   { name: "Kalinga Stadium", lat: 20.2911, lng: 85.8256, zone: "central_bbsr", isHub: false },
+  { name: "Regional Science Centre", lat: 20.2981, lng: 85.8336, zone: "central_bbsr", isHub: false },
+  { name: "Pathani Samanta Planetarium", lat: 20.2952, lng: 85.8312, zone: "central_bbsr", isHub: false },
   { name: "Acharya Vihar", lat: 20.2969, lng: 85.8331, zone: "central_bbsr", isHub: true },
   { name: "Vani Vihar", lat: 20.2896, lng: 85.842, zone: "central_bbsr", isHub: true },
   { name: "Saheed Nagar", lat: 20.2898, lng: 85.8453, zone: "central_bbsr", isHub: false },
+  { name: "BMC Bhawani Mall", lat: 20.2867, lng: 85.8449, zone: "central_bbsr", isHub: false },
   { name: "Rasulgarh", lat: 20.2862, lng: 85.862, zone: "central_bbsr", isHub: true },
   { name: "Nayapalli", lat: 20.2932, lng: 85.8075, zone: "central_bbsr", isHub: false },
   { name: "Baramunda ISBT", lat: 20.2775, lng: 85.7989, zone: "transit_hub", isHub: true },
@@ -25,9 +33,15 @@ export const KIIT_PLACES = [
   { name: "AIIMS Bhubaneswar", lat: 20.2319, lng: 85.7753, zone: "south_bbsr", isHub: true },
   { name: "Esplanade One Mall", lat: 20.2647, lng: 85.841, zone: "central_bbsr", isHub: false },
   { name: "Master Canteen Railway Station", lat: 20.2678, lng: 85.84, zone: "transit_hub", isHub: true },
+  { name: "Biju Patnaik Park", lat: 20.2591, lng: 85.8266, zone: "central_bbsr", isHub: false },
+  { name: "Odisha State Museum", lat: 20.2565, lng: 85.8413, zone: "south_bbsr", isHub: false },
+  { name: "Kala Bhoomi", lat: 20.2463, lng: 85.814, zone: "south_bbsr", isHub: false },
   { name: "Kalpana Square", lat: 20.2557, lng: 85.8422, zone: "south_bbsr", isHub: false },
   { name: "Lingaraj Temple (Old Town)", lat: 20.2382, lng: 85.8337, zone: "south_bbsr", isHub: false },
   { name: "Bhubaneswar Airport", lat: 20.2444, lng: 85.8178, zone: "transit_hub", isHub: true },
+  { name: "Ram Mandir", lat: 20.2738, lng: 85.8404, zone: "central_bbsr", isHub: false },
+  { name: "DN Regalia Mall", lat: 20.2448, lng: 85.7782, zone: "south_bbsr", isHub: false },
+  { name: "Dhauli Shanti Stupa", lat: 20.1924, lng: 85.8396, zone: "south_bbsr", isHub: false },
   { name: "Cuttack Netaji Bus Terminal", lat: 20.4675, lng: 85.8793, zone: "cuttack", isHub: true }
 ];
 
@@ -48,18 +62,39 @@ const ALIAS_TO_CANONICAL = {
   "cspur": "Chandrasekharpur",
   "kalinga hospital": "Kalinga Hospital Square",
   "baramunda": "Baramunda ISBT",
+  "baramunda bus stand": "Baramunda ISBT",
+  "baramunda bus terminal": "Baramunda ISBT",
+  "nandankanan": "Nandankanan",
+  "nandankanan zoo": "Nandankanan",
+  "nandankanan zoological park": "Nandankanan",
+  "shikhar chandi temple": "Shikhar Chandi Temple",
+  "rail vihar": "Rail Vihar",
+  "ekamra kanan": "Ekamra Kanan",
+  "regional science centre": "Regional Science Centre",
+  "pathani samanta planetarium": "Pathani Samanta Planetarium",
+  "bmc bhawani mall": "BMC Bhawani Mall",
+  "biju patnaik park": "Biju Patnaik Park",
+  "odisha state museum": "Odisha State Museum",
+  "kala bhoomi": "Kala Bhoomi",
+  "dhauli shanti stupa": "Dhauli Shanti Stupa",
   "aiims": "AIIMS Bhubaneswar",
   "kalpana": "Kalpana Square",
   "old town": "Lingaraj Temple (Old Town)",
   "lingaraj temple": "Lingaraj Temple (Old Town)",
+  "khandagiri caves": "Khandagiri",
+  "udayagiri and khandagiri caves": "Khandagiri",
   "esplanade": "Esplanade One Mall",
   "esplanade one": "Esplanade One Mall",
+  "dn regalia": "DN Regalia Mall",
+  "dn regalia mall": "DN Regalia Mall",
+  "ram mandir": "Ram Mandir",
   "master canteen": "Master Canteen Railway Station",
   "railway station": "Master Canteen Railway Station",
   "bhubaneswar railway station": "Master Canteen Railway Station",
   "bbsr airport": "Bhubaneswar Airport",
   "airport": "Bhubaneswar Airport",
   "biju patnaik airport": "Bhubaneswar Airport",
+  "biju patnaik international airport": "Bhubaneswar Airport",
   "cuttack": "Cuttack Netaji Bus Terminal",
   "cuttack bus terminal": "Cuttack Netaji Bus Terminal"
 };
@@ -92,10 +127,12 @@ const BBSR_ROAD_NODES = {
   khandagiri: [20.2569, 85.7792],
   aiims: [20.2319, 85.7753],
   master_canteen: [20.2678, 85.84],
+  ram_mandir: [20.2738, 85.8404],
   esplanade: [20.2647, 85.841],
   ag_sq: [20.2662, 85.8265],
   airport_rd: [20.2535, 85.8212],
   airport: [20.2444, 85.8178],
+  dn_regalia: [20.2448, 85.7782],
   kalpana: [20.2557, 85.8422],
   old_town: [20.2382, 85.8337],
   cuttack_rd: [20.415, 85.868],
@@ -110,10 +147,10 @@ const BBSR_EDGES = [
   ["cspur", "kalinga_hosp"], ["kalinga_hosp", "jaydev"], ["jaydev", "nayapalli"],
   ["jaydev", "stadium"], ["jaydev", "acharya"], ["jaydev", "ag_sq"],
   ["stadium", "acharya"], ["acharya", "vani"], ["vani", "saheed"], ["saheed", "rasulgarh"],
-  ["vani", "master_canteen"], ["master_canteen", "esplanade"], ["esplanade", "kalpana"],
+  ["vani", "ram_mandir"], ["ram_mandir", "master_canteen"], ["master_canteen", "esplanade"], ["esplanade", "kalpana"],
   ["kalpana", "old_town"], ["master_canteen", "ag_sq"], ["ag_sq", "airport_rd"],
   ["airport_rd", "airport"], ["kalpana", "airport_rd"], ["nayapalli", "baramunda"],
-  ["baramunda", "khandagiri"], ["khandagiri", "aiims"], ["khandagiri", "airport_rd"],
+  ["baramunda", "khandagiri"], ["khandagiri", "aiims"], ["aiims", "dn_regalia"], ["khandagiri", "dn_regalia"], ["khandagiri", "airport_rd"],
   ["rasulgarh", "cuttack_rd"], ["patia_sq", "cuttack_rd"], ["cuttack_rd", "cuttack"]
 ];
 
@@ -143,10 +180,12 @@ const PLACE_TO_NODE = {
   "Khandagiri": "khandagiri",
   "AIIMS Bhubaneswar": "aiims",
   "Master Canteen Railway Station": "master_canteen",
+  "Ram Mandir": "ram_mandir",
   "Esplanade One Mall": "esplanade",
   "Kalpana Square": "kalpana",
   "Lingaraj Temple (Old Town)": "old_town",
   "Bhubaneswar Airport": "airport",
+  "DN Regalia Mall": "dn_regalia",
   "Cuttack Netaji Bus Terminal": "cuttack"
 };
 
@@ -266,24 +305,162 @@ export function getRideRoutePoints(ride) {
 
 export const getRideRouteCoordinates = getRideRoutePoints;
 
-export function estimateDistanceKm(pickup, destination) {
-  const a = findPlaceCoords(pickup);
-  const b = findPlaceCoords(destination);
-  if (!a || !b) return 12;
+const CATALOGUE_ALIAS_TO_NAME = {
+  "master canteen railway station": "bhubaneswar railway station",
+  "bhubaneswar railway station": "bhubaneswar railway station",
+  "master canteen": "master canteen",
+  "bhubaneswar airport": "biju patnaik international airport",
+  "biju patnaik airport": "biju patnaik international airport",
+  "nandankanan": "nandankanan zoological park",
+  "nandankanan zoo": "nandankanan zoological park",
+  "khandagiri": "udayagiri and khandagiri caves",
+  "khandagiri caves": "udayagiri and khandagiri caves",
+  "baramunda isbt": "baramunda bus terminal",
+  "baramunda bus stand": "baramunda bus terminal",
+  "lingaraj temple (old town)": "lingaraj temple",
+  "cuttack netaji bus terminal": "cuttack"
+};
+
+const KIIT_ORIGINS_SET = new Set([
+  "kiit university",
+  "kiit campus 15",
+  "kiit campus 6",
+  "kiit campus 25",
+  "kp-7 hostel",
+  "kp-12 hostel",
+  "qc-4 hostel",
+  "kiit square",
+  "patia square"
+]);
+
+const ROUTE_BY_NAME_FRONTEND = new Map(
+  BHUBANESWAR_ROUTE_ESTIMATES.map((item) => [item.name.toLowerCase(), item])
+);
+
+function resolveCatalogueEntry(placeName) {
+  const cleaned = String(placeName || "").trim().toLowerCase().replace(/\s+/g, " ");
+  if (!cleaned) return null;
+  const canonicalPlace = ALIAS_TO_CANONICAL[cleaned]?.toLowerCase() || cleaned;
+  const mapped = CATALOGUE_ALIAS_TO_NAME[canonicalPlace] || CATALOGUE_ALIAS_TO_NAME[cleaned] || canonicalPlace;
+  return ROUTE_BY_NAME_FRONTEND.get(mapped) || ROUTE_BY_NAME_FRONTEND.get(cleaned) || null;
+}
+
+function isPeakHourIso(departureIso = null) {
+  const dt = departureIso ? new Date(departureIso) : new Date();
+  if (Number.isNaN(dt.getTime())) return false;
+  const mins = dt.getHours() * 60 + dt.getMinutes();
+  return (mins >= 480 && mins <= 660) || (mins >= 1020 && mins <= 1230);
+}
+
+function measureLatLngPolylineKm(coords) {
+  if (!Array.isArray(coords) || coords.length < 2) return 0;
   const toRad = (d) => (d * Math.PI) / 180;
   const R = 6371;
-  const dLat = toRad(b.lat - a.lat);
-  const dLng = toRad(b.lng - a.lng);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
-  return Math.max(1, Math.round(2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h)) * 1.3));
+  let total = 0;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const a = coords[i];
+    const b = coords[i + 1];
+    const dLat = toRad(b[0] - a[0]);
+    const dLng = toRad(b[1] - a[1]);
+    const h =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLng / 2) ** 2;
+    total += 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+  }
+  return total;
+}
+
+export function getBhubaneswarRouteTiming(pickup, destination, departureIso = null) {
+  const pLower = String(pickup || "").trim().toLowerCase().replace(/\s+/g, " ");
+  const dLower = String(destination || "").trim().toLowerCase().replace(/\s+/g, " ");
+  const pCanonical = ALIAS_TO_CANONICAL[pLower]?.toLowerCase() || pLower;
+  const dCanonical = ALIAS_TO_CANONICAL[dLower]?.toLowerCase() || dLower;
+
+  const isPOriginKiit = KIIT_ORIGINS_SET.has(pCanonical) || KIIT_ORIGINS_SET.has(pLower);
+  const isDOriginKiit = KIIT_ORIGINS_SET.has(dCanonical) || KIIT_ORIGINS_SET.has(dLower);
+  const peak = isPeakHourIso(departureIso);
+
+  if (isPOriginKiit || isDOriginKiit) {
+    const targetName = isPOriginKiit ? destination : pickup;
+    const entry = resolveCatalogueEntry(targetName);
+    if (entry) {
+      const range = peak ? entry.peakMinutes : entry.offPeakMinutes;
+      const estimatedMinutes = Math.round((range.min + range.max) / 2);
+      return {
+        distanceKm: entry.distanceKm,
+        estimatedMinutes,
+        offPeakMinutes: entry.offPeakMinutes,
+        peakMinutes: entry.peakMinutes,
+        isPeakWindow: peak,
+        estimateStatus: entry.estimateStatus,
+        notice: ROUTE_DATA_NOTICE
+      };
+    }
+  }
+
+  const a = findPlaceCoords(pickup);
+  const b = findPlaceCoords(destination);
+  if (a && b) {
+    const path = buildBhubaneswarRoadPath([
+      { canonicalName: a.name, lat: a.lat, lng: a.lng },
+      { canonicalName: b.name, lat: b.lat, lng: b.lng }
+    ]);
+    const rawPolyKm = measureLatLngPolylineKm(path);
+    const roadKm = Math.max(1, Math.round(rawPolyKm * 1.06));
+    const offMin = Math.max(5, Math.round((roadKm / 28) * 60) + 2);
+    const peakMin = Math.max(offMin + 4, Math.round((roadKm / 19) * 60) + 5);
+    const offPeakMinutes = { min: offMin, max: offMin + 10 };
+    const peakMinutes = { min: peakMin, max: peakMin + 12 };
+    const activeRange = peak ? peakMinutes : offPeakMinutes;
+    return {
+      distanceKm: roadKm,
+      estimatedMinutes: Math.round((activeRange.min + activeRange.max) / 2),
+      offPeakMinutes,
+      peakMinutes,
+      isPeakWindow: peak,
+      estimateStatus: "road_graph_estimate",
+      notice: ROUTE_DATA_NOTICE
+    };
+  }
+
+  return {
+    distanceKm: 12,
+    estimatedMinutes: 30,
+    offPeakMinutes: { min: 25, max: 35 },
+    peakMinutes: { min: 35, max: 45 },
+    isPeakWindow: peak,
+    estimateStatus: "legacy_fallback",
+    notice: ROUTE_DATA_NOTICE
+  };
+}
+
+export function estimateDistanceKm(pickup, destination) {
+  return getBhubaneswarRouteTiming(pickup, destination).distanceKm;
+}
+
+export function estimateRouteSummary(pickup, destination, seats = 4, departureIso = null) {
+  const timing = getBhubaneswarRouteTiming(pickup, destination, departureIso);
+  const distanceKm = timing.distanceKm;
+  const durationMin = timing.estimatedMinutes;
+  const rawFare = 50 + distanceKm * 14 + durationMin * 1.5 + 10;
+  const fullCarFareInr = Math.max(100, Math.ceil(rawFare));
+  const count = Math.max(1, Number(seats) || 1);
+  return {
+    distanceKm,
+    durationMin,
+    offPeakMinutes: timing.offPeakMinutes,
+    peakMinutes: timing.peakMinutes,
+    fullCarFareInr,
+    perStudentFareInr: Math.ceil(fullCarFareInr / count),
+    evEnergyKwh: Number((distanceKm / 6).toFixed(2))
+  };
 }
 
 export const VEHICLE_LABELS = {
-  CAR: "Car",
-  BIKE: "Two-Wheeler",
-  CAB_SPLIT: "Cab Split"
+  CAR: "Normal Car",
+  EV: "EV Vehicle ⚡",
+  AUTO: "Auto-Rickshaw",
+  CAB_SPLIT: "Normal Car"
 };
 
 export function formatDateTime(isoString) {

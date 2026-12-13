@@ -31,6 +31,7 @@ Globals:
         REPORTS_TABLE: !Ref ReportsTable
         TRIPS_TABLE: !Ref TripsTable
         NOTIFICATIONS_TABLE: !Ref NotificationsTable
+        FARE_MODEL_TABLE: !Ref FareModelTable
         SNS_RIDE_ALERTS_TOPIC_ARN: !Ref RideAlertsTopic
 
 Resources:
@@ -273,6 +274,22 @@ Resources:
         - AttributeName: notificationId
           KeyType: RANGE
 
+  FareModelTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: KIIT_ShareRide_FareModel
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: recordType
+          AttributeType: S
+        - AttributeName: recordKey
+          AttributeType: S
+      KeySchema:
+        - AttributeName: recordType
+          KeyType: HASH
+        - AttributeName: recordKey
+          KeyType: RANGE
+
   CreateRideFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -295,12 +312,21 @@ Resources:
       Policies:
         - DynamoDBReadPolicy: { TableName: !Ref RidesTable }
         - DynamoDBReadPolicy: { TableName: !Ref BookingsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref FareModelTable }
       Events:
         GetLocations:
           Type: Api
           Properties:
             RestApiId: !Ref ShareRideApi
             Path: /api/locations
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        GetFareModel:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ShareRideApi
+            Path: /api/fare-model
             Method: GET
             Auth:
               Authorizer: NONE

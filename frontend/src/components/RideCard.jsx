@@ -1,11 +1,22 @@
 import { useState } from "react";
-import { Car, Bike, Users, Clock, MapPin, ShieldCheck, Leaf, CheckCircle2, Navigation } from "lucide-react";
-import { VEHICLE_LABELS, formatDateTime } from "../assets/locations";
+import { Car, Users, Clock, MapPin, ShieldCheck, Leaf, CheckCircle2, Navigation, Send, Zap } from "lucide-react";
+import { VEHICLE_LABELS, formatDateTime, formatTimeOnly } from "../assets/locations";
 
 function getMatchBadgeClass(score) {
   if (score >= 85) return "badge badge-green";
   if (score >= 70) return "badge badge-amber";
   return "badge badge-slate";
+}
+
+function formatRelativeTiming(isoString) {
+  if (!isoString) return "";
+  const ms = new Date(isoString).getTime() - Date.now();
+  if (Number.isNaN(ms)) return "";
+  const mins = Math.round(ms / 60000);
+  if (mins >= -5 && mins <= 15) return "Leaving soon";
+  if (mins > 15 && mins < 180) return `In ${mins} min`;
+  if (mins >= 180 && mins < 1440) return `In ${Math.round(mins / 60)} hr`;
+  return "";
 }
 
 export default function RideCard({
@@ -18,12 +29,20 @@ export default function RideCard({
 }) {
   const [seatsRequested, setSeatsRequested] = useState(1);
   const [pickupPoint, setPickupPoint] = useState(ride.pickup || ride.origin);
+  const [preferredPickupTime, setPreferredPickupTime] = useState(() => {
+    if (!ride.departureTime) return "";
+    const d = new Date(ride.departureTime);
+    if (Number.isNaN(d.getTime())) return "";
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  });
   const [passengerNote, setPassengerNote] = useState("");
   const [expanded, setExpanded] = useState(false);
 
   const pickupName = ride.pickup || ride.origin;
   const perPerson = ride.estimatedPerPersonCost ?? ride.pricePerSeat ?? 0;
-  const VehicleIcon = ride.vehicleType === "BIKE" ? Bike : ride.vehicleType === "CAB_SPLIT" ? Users : Car;
+  const VehicleIcon = ride.vehicleType === "EV" ? Zap : ride.vehicleType === "CAB_SPLIT" ? Users : Car;
+  const bookedSeats = Math.max(0, (ride.totalSeats || 0) - (ride.availableSeats || 0));
+  const relativeTag = formatRelativeTiming(ride.departureTime);
 
   function handleConfirmBook(e) {
     e.preventDefault();
@@ -31,6 +50,7 @@ export default function RideCard({
       rideId: ride.rideId,
       seatsRequested,
       pickupPoint,
+      preferredPickupTime,
       passengerNote
     });
     setExpanded(false);
@@ -48,11 +68,12 @@ export default function RideCard({
               {ride.matchBadge || "Match"} • {ride.matchScore}%
             </span>
           )}
-          <span className="badge badge-slate">
+          <span className={`badge ${ride.vehicleType === "EV" ? "badge-green" : "badge-slate"}`}>
             <VehicleIcon size={13} />
-            {VEHICLE_LABELS[ride.vehicleType] || ride.vehicleType || "Car"}
+            {VEHICLE_LABELS[ride.vehicleType] || ride.vehicleType || "Normal Car"}
           </span>
           {ride.isLiveDriver && <span className="badge badge-green">Live Nearby</span>}
+          {relativeTag && <span className="badge badge-amber">{relativeTag}</span>}
         </div>
 
         <div style={{ textAlign: "right" }}>
@@ -96,11 +117,13 @@ export default function RideCard({
       >
         <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
           <Clock size={14} color="#087f5b" />
-          {formatDateTime(ride.departureTime)}
+          <strong>{formatTimeOnly(ride.departureTime) || formatDateTime(ride.departureTime)}</strong>
+          <span style={{ color: "var(--muted)" }}>({formatDateTime(ride.departureTime)})</span>
         </span>
         <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
           <Users size={14} color="#087f5b" />
-          <strong>{ride.availableSeats}</strong> / {ride.totalSeats} seats left
+          <strong>{ride.availableSeats}</strong> / {ride.totalSeats} seats open
+          {bookedSeats > 0 ? ` (${bookedSeats} shared)` : ""}
         </span>
         {ride.estimatedCo2SavedKg && (
           <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", color: "var(--emerald-600)" }}>
@@ -149,7 +172,7 @@ export default function RideCard({
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: "0.45rem", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: "0.45rem", alignItems: "center", flexWrap: "wrap" }}>
           {onPreviewMap && (
             <button
               type="button"
@@ -183,7 +206,8 @@ export default function RideCard({
               disabled={ride.availableSeats < 1 || isBooking}
               onClick={() => setExpanded((prev) => !prev)}
             >
-              {ride.availableSeats < 1 ? "Full" : expanded ? "Close" : "Request Seat"}
+              <Send size={13} />
+              {ride.availableSeats < 1 ? "Full" : expanded ? "Hide Form" : "Send Request for Ride"}
             </button>
           )}
         </div>
@@ -232,17 +256,29 @@ export default function RideCard({
             </div>
           </div>
 
-          <div className="form-group">
-            <label className="form-label">Note for Driver (Optional)</label>
-            <input
-              className="input"
-              placeholder="e.g. Waiting near Campus 15 Gate 2"
-              value={passengerNote}
-              onChange={(e) => setPassengerNote(e.target.value)}
-            />
+          <div className="form-grid form-grid-2">
+            <div className="form-group">
+              <label className="form-label">Your Pickup Time</label>
+              <input
+                type="time"
+                className="input"
+                value={preferredPickupTime}
+                onChange={(e) => setPreferredPickupTime(e.target.value)}
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Note for Driver (Optional)</label>
+              <input
+                className="input"
+                placeholder="e.g. Waiting near Campus 15 Gate 2"
+                value={passengerNote}
+                onChange={(e) => setPassengerNote(e.target.value)}
+              />
+            </div>
           </div>
 
           <button type="submit" className="btn btn-primary btn-sm" disabled={isBooking}>
+            <Send size={13} />
             {isBooking ? "Sending Request..." : "Send Seat Request"}
           </button>
         </form>

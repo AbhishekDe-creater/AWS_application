@@ -1,19 +1,29 @@
 import { useEffect, useState } from "react";
-import { Leaf, Fuel, Users, CheckCircle2 } from "lucide-react";
+import { Users, Wallet, CheckCircle2 } from "lucide-react";
+import { authService } from "../services/authService";
 import { rideService } from "../services/rideService";
 import { bookingService } from "../services/bookingService";
 import { formatDateTime } from "../assets/locations";
 
 export default function DriverHistory() {
+  const [driverProfile, setDriverProfile] = useState(null);
   const [rides, setRides] = useState([]);
   const [trips, setTrips] = useState([]);
+  const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.all([rideService.getDriverRides(), bookingService.getMyTrips()])
-      .then(([rRes, tRes]) => {
+    Promise.all([
+      authService.getProfile().catch(() => null),
+      rideService.getDriverRides(),
+      bookingService.getMyTrips(),
+      bookingService.getDriverBookings().catch(() => ({ bookings: [] }))
+    ])
+      .then(([pRes, rRes, tRes, bRes]) => {
+        if (pRes?.user) setDriverProfile(pRes.user);
         setRides(rRes.rides || []);
         setTrips(tRes.trips || []);
+        setBookings(bRes.bookings || []);
       })
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -22,45 +32,58 @@ export default function DriverHistory() {
   const completedTrips = trips.filter((t) => t.completionStatus === "COMPLETED");
   const cancelledRides = rides.filter((r) => r.status === "CANCELLED");
 
-  const totalPassengers = completedTrips.reduce((sum, t) => sum + (t.totalPassengers || 0), 0);
-  const totalCo2 = completedTrips.reduce((sum, t) => sum + (t.estimatedCo2SavedKg || 0), 0);
-  const totalFuel = completedTrips.reduce((sum, t) => sum + (t.estimatedFuelSavedLiters || 0), 0);
+  const completedTripPassengers = completedTrips.reduce((sum, t) => sum + (t.totalPassengers || 0), 0);
+  const completedTripFare = completedTrips.reduce((sum, t) => sum + Number(t.fareEarnedInr || 0), 0);
+
+  // Cumulative totals persisted across past & future trips without double-counting
+  const totalPassengersDriven = Math.max(driverProfile?.passengersTransported || 0, completedTripPassengers);
+  const totalMoneyEarned = Math.max(driverProfile?.moneyEarnedInr || 0, completedTripFare);
+
+  const completedRideIds = new Set(completedTrips.map((t) => t.rideId));
+  const upcomingConfirmed = bookings.filter(
+    (b) => b.status === "CONFIRMED" && !completedRideIds.has(b.rideId)
+  );
+  const upcomingConfirmedSeats = upcomingConfirmed.reduce((sum, b) => sum + (b.seatsRequested || 1), 0);
+  const upcomingConfirmedFare = upcomingConfirmed.reduce(
+    (sum, b) => sum + Number(b.estimatedContribution || 0),
+    0
+  );
 
   return (
     <section className="page-section">
       <div className="container">
         <div className="page-header">
           <div>
-            <h1>Driver Trip History & Impact</h1>
-            <p>Review completed & cancelled rides and estimated environmental savings</p>
+            <h1>Driver Trip History &amp; Earnings</h1>
+            <p>Track cumulative passengers driven and fare money collected across your rides</p>
           </div>
         </div>
 
-        <div className="grid-3" style={{ marginBottom: "1.5rem" }}>
+        <div className="grid-2" style={{ marginBottom: "1.5rem" }}>
           <div className="card">
             <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", color: "var(--emerald-700)", fontWeight: 700 }}>
               <Users size={18} /> Passengers Transported
             </div>
-            <div style={{ fontSize: "1.75rem", fontWeight: 800, marginTop: "0.35rem" }}>{totalPassengers}</div>
-            <div style={{ fontSize: "0.75rem", color: "var(--slate-600)" }}>
-              Across {completedTrips.length} completed trips
+            <div style={{ fontSize: "1.85rem", fontWeight: 800, marginTop: "0.35rem" }}>
+              {totalPassengersDriven}
+            </div>
+            <div style={{ fontSize: "0.78rem", color: "var(--slate-600)", marginTop: "0.2rem" }}>
+              People driven till now across {completedTrips.length} completed trips
+              {upcomingConfirmedSeats > 0 ? ` • ${upcomingConfirmedSeats} confirmed upcoming` : ""}
             </div>
           </div>
 
           <div className="card">
             <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", color: "var(--emerald-700)", fontWeight: 700 }}>
-              <Fuel size={18} /> Est. Fuel Saved
+              <Wallet size={18} /> Money Earned
             </div>
-            <div style={{ fontSize: "1.75rem", fontWeight: 800, marginTop: "0.35rem" }}>{totalFuel.toFixed(1)} L</div>
-            <div style={{ fontSize: "0.75rem", color: "var(--slate-600)" }}>Informational estimate (14 km/L)</div>
-          </div>
-
-          <div className="card">
-            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", color: "var(--emerald-700)", fontWeight: 700 }}>
-              <Leaf size={18} /> Est. CO₂ Avoided
+            <div style={{ fontSize: "1.85rem", fontWeight: 800, marginTop: "0.35rem" }}>
+              ₹{totalMoneyEarned}
             </div>
-            <div style={{ fontSize: "1.75rem", fontWeight: 800, marginTop: "0.35rem" }}>{totalCo2.toFixed(1)} kg</div>
-            <div style={{ fontSize: "0.75rem", color: "var(--slate-600)" }}>Informational estimate (0.192 kg/km)</div>
+            <div style={{ fontSize: "0.78rem", color: "var(--slate-600)", marginTop: "0.2rem" }}>
+              Fare collected across all rides (adds with each completed trip)
+              {upcomingConfirmedFare > 0 ? ` • +₹${upcomingConfirmedFare} confirmed upcoming` : ""}
+            </div>
           </div>
         </div>
 
@@ -70,7 +93,7 @@ export default function DriverHistory() {
           <div className="grid-2">
             <div>
               <h2 style={{ fontSize: "1.15rem", display: "flex", alignItems: "center", gap: "0.4rem" }}>
-                <CheckCircle2 size={18} color="#059669" /> Completed Rides ({completedTrips.length})
+                <CheckCircle2 size={18} color="#087f5b" /> Completed Rides ({completedTrips.length})
               </h2>
               {completedTrips.length === 0 ? (
                 <div className="card" style={{ color: "var(--slate-600)" }}>No completed trips yet.</div>
@@ -80,8 +103,7 @@ export default function DriverHistory() {
                     <div key={t.tripId} className="card">
                       <strong>{t.pickup} → {t.destination}</strong>
                       <div style={{ fontSize: "0.84rem", color: "var(--slate-600)", marginTop: "0.25rem" }}>
-                        {formatDateTime(t.departureTime)} • {t.totalPassengers || 0} passenger(s) • Est.{" "}
-                        {t.estimatedCo2SavedKg} kg CO₂ saved
+                        {formatDateTime(t.departureTime)} • {t.totalPassengers || 0} passenger(s) • ₹{t.fareEarnedInr ?? 0} fare earned
                       </div>
                     </div>
                   ))}

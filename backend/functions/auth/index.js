@@ -148,15 +148,25 @@ exports.handler = async (event) => {
         phone: (phone || "").trim(),
         vehicle:
           role === "DRIVER"
-            ? {
-                type: vehicle.type || "CAR",
-                model: vehicle.model.trim(),
-                plateNumber: vehicle.plateNumber.trim().toUpperCase(),
-                verifiedVehicle: true
-              }
+            ? (() => {
+                const vType = ["CAR", "EV", "AUTO", "CAB_SPLIT"].includes(
+                  String(vehicle.type || "").toUpperCase()
+                )
+                  ? String(vehicle.type).toUpperCase()
+                  : "CAR";
+                return {
+                  type: vType,
+                  model: vehicle.model.trim(),
+                  plateNumber: vehicle.plateNumber.trim().toUpperCase(),
+                  capacity: vType === "AUTO" ? 3 : 4,
+                  verifiedVehicle: true
+                };
+              })()
             : null,
         ridesOffered: 0,
         ridesTaken: 0,
+        passengersTransported: 0,
+        moneyEarnedInr: 0,
         co2SavedKg: 0,
         moneySavedInr: 0,
         createdAt: now,
@@ -264,7 +274,9 @@ exports.handler = async (event) => {
 
       if (!canAccessPortal(userRole, requestedPortal)) {
         return forbidden(
-          "Access denied: Student accounts cannot access the Driver portal. Please sign in as Student / Passenger."
+          userRole === "DRIVER"
+            ? "Access denied: Driver accounts can only access the Driver portal."
+            : "Access denied: Student accounts cannot access the Driver portal. Please sign in as Student / Passenger."
         );
       }
 
@@ -351,7 +363,11 @@ exports.handler = async (event) => {
       const body = parseBody(event);
       const targetPortal = normalizeRole(body.targetPortal);
       if (!canAccessPortal(user.role, targetPortal)) {
-        return forbidden("Students cannot switch to the Driver portal.");
+        return forbidden(
+          user.role === "DRIVER"
+            ? "Drivers cannot switch to the Student portal."
+            : "Students cannot switch to the Driver portal."
+        );
       }
 
       const token = isAwsCognitoEnabled() ? undefined : signLocalToken(user, targetPortal);
@@ -393,6 +409,8 @@ exports.handler = async (event) => {
         waypoints: rawWaypoints = [],
         availableSeats = 3,
         estimatedPerPersonCost = 60,
+        departureTime: rawDepartureTime = "",
+        vehicleType: requestedVehicleType = "",
         notes = ""
       } = body;
 
@@ -409,19 +427,38 @@ exports.handler = async (event) => {
         return badRequest("Please enter your current location to go active.");
       }
 
-      const seats = Math.max(1, Math.min(6, Number(availableSeats) || 3));
+      const resolvedVehicleType = ["CAR", "EV", "AUTO", "CAB_SPLIT"].includes(
+        String(requestedVehicleType || "").toUpperCase()
+      )
+        ? String(requestedVehicleType).toUpperCase()
+        : user.vehicle?.type || "CAR";
+      const maxSeats = resolvedVehicleType === "AUTO" ? 3 : 4;
+      const seats = Math.max(1, Math.min(maxSeats, Number(availableSeats) || 3));
       const perPerson = Math.max(0, Number(estimatedPerPersonCost) || 0);
       const now = new Date().toISOString();
       const placeCoords = findPlaceByName(cleanLocation);
 
+      const parsedDeparture =
+        rawDepartureTime && !Number.isNaN(new Date(rawDepartureTime).getTime())
+          ? new Date(rawDepartureTime).toISOString()
+          : new Date(Date.now() + 15 * 60 * 1000).toISOString();
+
       const updatedDriver = {
         ...user,
+        vehicle: user.vehicle
+          ? {
+              ...user.vehicle,
+              type: resolvedVehicleType,
+              capacity: resolvedVehicleType === "AUTO" ? 3 : 4
+            }
+          : user.vehicle,
         isActive: Boolean(isActive),
         currentLocation: isActive ? cleanLocation : user.currentLocation || "",
         headingTo: isActive ? cleanDest : "",
         liveWaypoints: isActive ? parsedWaypoints : [],
         liveSeats: seats,
         livePerPersonCost: perPerson,
+        liveDepartureTime: isActive ? parsedDeparture : "",
         coordinates: placeCoords ? { lat: placeCoords.lat, lng: placeCoords.lng } : null,
         locationUpdatedAt: now,
         updatedAt: now
@@ -443,13 +480,13 @@ exports.handler = async (event) => {
           origin: cleanLocation,
           destination: cleanDest,
           waypoints: parsedWaypoints,
-          departureTime: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+          departureTime: parsedDeparture,
           totalSeats: seats,
           availableSeats: seats,
           estimatedCost: seats * perPerson,
           estimatedPerPersonCost: perPerson,
           pricePerSeat: perPerson,
-          vehicleType: user.vehicle?.type || "CAR",
+          vehicleType: resolvedVehicleType,
           vehicleDetails: user.vehicle?.model
             ? `${user.vehicle.model}${user.vehicle.plateNumber ? ` • ${user.vehicle.plateNumber}` : ""}`
             : "Verified Campus Vehicle",

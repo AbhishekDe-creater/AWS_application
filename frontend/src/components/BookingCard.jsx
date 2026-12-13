@@ -39,8 +39,14 @@ export default function BookingCard({
 
       <div style={{ fontSize: "0.84rem", color: "var(--slate-600)", display: "flex", flexWrap: "wrap", gap: "1rem" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-          <Clock size={14} /> Departs: {formatDateTime(booking.departureTime)}
+          <Clock size={14} /> Driver Departs: {formatDateTime(booking.departureTime)}
         </span>
+        {booking.preferredPickupTime && (
+          <span>Student Pickup Time: <strong>{booking.preferredPickupTime}</strong></span>
+        )}
+        {booking.pickupPoint && (
+          <span>Stop: <strong>{booking.pickupPoint}</strong></span>
+        )}
         <span>Requested: {formatDateTime(booking.createdAt)}</span>
       </div>
 

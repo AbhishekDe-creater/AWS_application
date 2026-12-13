@@ -2,6 +2,7 @@ const db = require("../../shared/db");
 const { getAuthUser } = require("../../shared/auth");
 const { sendNotification } = require("../../shared/notifier");
 const { calculatePerPersonContribution } = require("../../shared/calculators");
+const { getRideRouteCoordinates } = require("../../shared/locations");
 const {
   ok,
   badRequest,
@@ -54,12 +55,27 @@ exports.handler = async (event) => {
       const nextCost = body.estimatedCost !== undefined ? Number(body.estimatedCost) : ride.estimatedCost;
       const nextPickup = body.pickup !== undefined ? String(body.pickup).trim() : ride.pickup;
       const nextDest = body.destination !== undefined ? String(body.destination).trim() : ride.destination;
+      const nextWaypoints =
+        body.waypoints !== undefined
+          ? Array.isArray(body.waypoints)
+            ? body.waypoints.map((w) => String(w).trim()).filter(Boolean)
+            : String(body.waypoints || "")
+                .split(",")
+                .map((w) => w.trim())
+                .filter(Boolean)
+          : ride.waypoints || [];
 
       const updatedRide = {
         ...ride,
         pickup: nextPickup,
         origin: nextPickup,
         destination: nextDest,
+        waypoints: nextWaypoints,
+        routeCoordinates: getRideRouteCoordinates({
+          pickup: nextPickup,
+          waypoints: nextWaypoints,
+          destination: nextDest
+        }),
         departureTime: body.departureTime ? new Date(body.departureTime).toISOString() : ride.departureTime,
         totalSeats: nextSeats,
         availableSeats: nextSeats - bookedSeats,

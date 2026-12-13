@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Bell, LogOut, ArrowLeftRight, ShieldCheck, Menu, X } from "lucide-react";
+import { Bell, LogOut, ShieldCheck, Menu, X } from "lucide-react";
 import { authService } from "../services/authService";
 import { bookingService } from "../services/bookingService";
 import { formatDateTime } from "../assets/locations";
@@ -12,8 +12,7 @@ export default function Navbar({ user }) {
   const [showNotifs, setShowNotifs] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const activePortal = user?.activePortal || user?.role || "STUDENT";
-  const isDriverPortal = user?.role === "DRIVER" && activePortal === "DRIVER";
+  const isDriverPortal = user?.role === "DRIVER";
 
   useEffect(() => {
     if (!user) {
@@ -53,18 +52,6 @@ export default function Navbar({ user }) {
     }
   }
 
-  async function handleSwitchPortal() {
-    if (user?.role !== "DRIVER") return;
-    const nextPortal = isDriverPortal ? "STUDENT" : "DRIVER";
-    try {
-      await authService.switchRole(nextPortal);
-      setMobileOpen(false);
-      navigate(nextPortal === "DRIVER" ? "/driver" : "/student");
-    } catch {
-      // Ignore
-    }
-  }
-
   async function handleLogout() {
     await authService.logout();
     setShowNotifs(false);
@@ -76,7 +63,6 @@ export default function Navbar({ user }) {
     { to: "/student", label: "Home", end: true },
     { to: "/student/find-ride", label: "Find Rides" },
     { to: "/student/bookings", label: "My Bookings" },
-    { to: "/student/travel-board", label: "Term Break Board" },
     { to: "/student/profile", label: "My Profile" }
   ];
 
@@ -123,18 +109,6 @@ export default function Navbar({ user }) {
                 <ShieldCheck size={12} />
                 {isDriverPortal ? "Driver Portal" : "Student Portal"}
               </span>
-
-              {user.role === "DRIVER" && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={handleSwitchPortal}
-                  title="Switch between Driver and Student mode"
-                >
-                  <ArrowLeftRight size={14} />
-                  {isDriverPortal ? "Student View" : "Driver View"}
-                </button>
-              )}
 
               <button
                 type="button"

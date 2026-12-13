@@ -86,8 +86,9 @@ function createApp() {
     });
   });
 
-  // ---------------- LOCATIONS ----------------
+  // ---------------- LOCATIONS & FARE MODEL ----------------
   app.get("/api/locations", async (req, res) => sendLambdaResponse(res, await searchRidesHandler(toLambdaEvent(req))));
+  app.get("/api/fare-model", async (req, res) => sendLambdaResponse(res, await searchRidesHandler(toLambdaEvent(req))));
 
   // ---------------- AUTHENTICATION & PROFILES ----------------
   app.post("/api/auth/register", authRateLimiter, async (req, res) =>

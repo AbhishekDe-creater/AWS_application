@@ -36,6 +36,7 @@ export default function ManageRides() {
       const res = await rideService.updateRide(editingRide.rideId, {
         pickup: editingRide.pickup,
         destination: editingRide.destination,
+        waypoints: editingRide.waypoints,
         totalSeats: Number(editingRide.totalSeats),
         estimatedCost: Number(editingRide.estimatedCost),
         notes: editingRide.notes
@@ -141,6 +142,15 @@ export default function ManageRides() {
                   onChange={(e) => setEditingRide((p) => ({ ...p, estimatedCost: e.target.value }))}
                 />
               </div>
+            </div>
+            <div className="form-group" style={{ marginTop: "0.75rem" }}>
+              <label className="form-label">Intermediate Waypoints (comma-separated)</label>
+              <input
+                className="input"
+                placeholder="Patia Square, Jaydev Vihar"
+                value={Array.isArray(editingRide.waypoints) ? editingRide.waypoints.join(", ") : editingRide.waypoints || ""}
+                onChange={(e) => setEditingRide((p) => ({ ...p, waypoints: e.target.value }))}
+              />
             </div>
             <div className="form-group" style={{ marginTop: "0.75rem" }}>
               <label className="form-label">Notes</label>

@@ -1,43 +1,68 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Leaf, Wallet, Clock, CheckCircle2, Compass, Radio, MapPin } from "lucide-react";
-import SearchBar from "../components/SearchBar";
-import RideCard from "../components/RideCard";
+import { Link } from "react-router-dom";
+import {
+  Leaf,
+  Wallet,
+  Clock,
+  CheckCircle2,
+  Rocket,
+  Sparkles,
+  ShieldCheck,
+  Navigation,
+  CreditCard,
+  Repeat
+} from "lucide-react";
 import BookingCard from "../components/BookingCard";
-import RideMap from "../components/RideMap";
+import { authService } from "../services/authService";
 import { bookingService } from "../services/bookingService";
-import { rideService } from "../services/rideService";
-import { KIIT_LOCATIONS, formatDateTime } from "../assets/locations";
+import { formatDateTime } from "../assets/locations";
+
+function computeBookingSavings(booking) {
+  if (typeof booking?.estimatedSavingsInr === "number") {
+    return Math.max(0, Math.round(booking.estimatedSavingsInr));
+  }
+  const seats = Math.max(1, Number(booking?.seatsRequested || booking?.seatsBooked || 1));
+  const paid = Math.max(0, Number(booking?.estimatedContribution || 0));
+  const people = Math.max(1, Number(booking?.peopleSharing || 2));
+  const totalFare = Number(booking?.totalFare || 0) || Math.round((paid / seats) * people);
+  return Math.max(0, totalFare - paid);
+}
+
+function computeBookingCo2(booking) {
+  if (typeof booking?.estimatedCo2SavedKg === "number") {
+    return booking.estimatedCo2SavedKg;
+  }
+  const dist = Math.max(1, Number(booking?.distanceKm || 12));
+  const type = String(booking?.vehicleType || "CAR").toUpperCase();
+  const baseRate = 0.16;
+  if (type === "EV") {
+    return Number((dist * baseRate).toFixed(2));
+  }
+  if (type === "AUTO") {
+    return Number((dist * (baseRate - baseRate / 3)).toFixed(2));
+  }
+  const people = Math.max(1, Number(booking?.peopleSharing || 2));
+  return Number((dist * (baseRate - baseRate / people)).toFixed(2));
+}
 
 export default function StudentHome({ user }) {
-  const navigate = useNavigate();
+  const [liveUser, setLiveUser] = useState(user);
   const [bookings, setBookings] = useState([]);
   const [trips, setTrips] = useState([]);
-  const [nearbyDrivers, setNearbyDrivers] = useState([]);
-  const [studentLocation, setStudentLocation] = useState("KIIT Campus 15");
-  const [searchedLocation, setSearchedLocation] = useState("KIIT Campus 15");
-  const [selectedDriverRideId, setSelectedDriverRideId] = useState(null);
-  const [bookingBusy, setBookingBusy] = useState(false);
-  const [feedback, setFeedback] = useState(null);
   const [loading, setLoading] = useState(true);
-
-  async function loadNearbyDrivers(loc = studentLocation) {
-    try {
-      const res = await rideService.getActiveDrivers({ location: loc });
-      setNearbyDrivers(res.drivers || []);
-    } catch {
-      setNearbyDrivers([]);
-    }
-  }
 
   async function loadDashboard() {
     try {
-      const [bRes, tRes] = await Promise.all([
+      const [bRes, tRes, pRes] = await Promise.all([
         bookingService.getMyBookings(),
-        bookingService.getMyTrips()
+        bookingService.getMyTrips(),
+        authService.getProfile().catch(() => null)
       ]);
       setBookings(bRes.bookings || []);
       setTrips(tRes.trips || []);
+      if (pRes?.user) {
+        setLiveUser(pRes.user);
+      }
     } catch {
       // Ignore
     } finally {
@@ -46,11 +71,13 @@ export default function StudentHome({ user }) {
   }
 
   useEffect(() => {
+    setLiveUser(user);
+  }, [user]);
+
+  useEffect(() => {
     loadDashboard();
-    loadNearbyDrivers(searchedLocation);
     function handleFocus() {
       loadDashboard();
-      loadNearbyDrivers(searchedLocation);
     }
     window.addEventListener("focus", handleFocus);
     const timer = setInterval(handleFocus, 10000);
@@ -58,208 +85,167 @@ export default function StudentHome({ user }) {
       window.removeEventListener("focus", handleFocus);
       clearInterval(timer);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchedLocation]);
-
-  function handleSearch(filters) {
-    const params = new URLSearchParams();
-    if (filters.pickup) params.set("pickup", filters.pickup);
-    if (filters.destination) params.set("destination", filters.destination);
-    if (filters.departureDate) params.set("departureDate", filters.departureDate);
-    if (filters.preferredTime) params.set("preferredTime", filters.preferredTime);
-    if (filters.flexibleMinutes) params.set("flexibleMinutes", String(filters.flexibleMinutes));
-    if (filters.seats) params.set("seats", String(filters.seats));
-    navigate(`/student/find-ride?${params.toString()}`);
-  }
-
-  async function handleBookNearby(payload) {
-    setBookingBusy(true);
-    setFeedback(null);
-    try {
-      const res = await bookingService.requestSeat(payload);
-      setNearbyDrivers((prev) =>
-        prev.map((r) =>
-          r.rideId === payload.rideId
-            ? { ...r, myBookingStatus: res.booking?.status || "PENDING", myBookingId: res.booking?.bookingId }
-            : r
-        )
-      );
-      setFeedback({ type: "success", message: res.message });
-      await Promise.all([loadDashboard(), loadNearbyDrivers(studentLocation)]);
-    } catch (err) {
-      setFeedback({ type: "error", message: err.message });
-    } finally {
-      setBookingBusy(false);
-    }
-  }
+  }, []);
 
   const upcoming = bookings.filter((b) => b.status === "CONFIRMED");
   const pending = bookings.filter((b) => b.status === "PENDING");
   const completedTrips = trips.filter((t) => t.completionStatus === "COMPLETED");
 
+  // Cumulative persisted savings + upcoming confirmed rides not yet marked COMPLETED
+  const completedRideIds = new Set(completedTrips.map((t) => t.rideId));
+  const upcomingConfirmedBookings = upcoming.filter((b) => !completedRideIds.has(b.rideId));
+  const upcomingConfirmedSavings = upcomingConfirmedBookings.reduce(
+    (sum, b) => sum + computeBookingSavings(b),
+    0
+  );
+  const upcomingConfirmedCo2 = upcomingConfirmedBookings.reduce(
+    (sum, b) => sum + computeBookingCo2(b),
+    0
+  );
+  const totalMoneySavedInr = (liveUser?.moneySavedInr || 0) + upcomingConfirmedSavings;
+  const totalCo2SavedKg = Number(((liveUser?.co2SavedKg || 0) + upcomingConfirmedCo2).toFixed(2));
+
   return (
-    <section className="page-section">
+    <section className="page-section home-beige-page">
       <div className="container">
         <div className="page-header">
           <div>
-            <h1>Welcome back, {user?.name || user?.fullName}</h1>
+            <h1>Welcome back, {liveUser?.name || liveUser?.fullName}</h1>
             <p>Student / Passenger Dashboard • Verified @kiit.ac.in Member</p>
           </div>
           <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
             <Link to="/student/find-ride" className="btn btn-primary btn-sm">
-              Open Live Ride Map
-            </Link>
-            <Link to="/student/travel-board" className="btn btn-secondary btn-sm">
-              <Compass size={16} /> Term Break Travel Board
+              Find Rides &amp; Live Map
             </Link>
           </div>
         </div>
 
-        <div className="grid-3" style={{ marginBottom: "1.5rem" }}>
+        <div className="grid-3" style={{ marginBottom: "1.75rem" }}>
           <div className="card">
-            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", color: "var(--emerald-600)", fontWeight: 700 }}>
-              <Wallet size={18} /> Estimated Money Saved
+            <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", color: "var(--sap-green-dark)", fontWeight: 700 }}>
+              <span className="home-stat-icon"><Wallet size={17} /></span>
+              <span>Estimated Money Saved</span>
             </div>
-            <div style={{ fontSize: "1.75rem", fontWeight: 800, marginTop: "0.35rem" }}>
-              ₹{user?.moneySavedInr || 0}
+            <div className="home-stat-num">
+              ₹{totalMoneySavedInr}
             </div>
-            <div style={{ fontSize: "0.75rem", color: "var(--slate-600)" }}>Informational estimate vs solo commute</div>
+            <div style={{ fontSize: "0.75rem", color: "var(--slate-600)", marginTop: "0.25rem" }}>
+              Full fare − your share (subtracted from solo fare) • accumulates every ride
+            </div>
           </div>
 
           <div className="card">
-            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", color: "var(--emerald-600)", fontWeight: 700 }}>
-              <Leaf size={18} /> Carbon Footprint Saved
+            <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", color: "var(--sap-green-dark)", fontWeight: 700 }}>
+              <span className="home-stat-icon"><Leaf size={17} /></span>
+              <span>Carbon Footprint Saved</span>
             </div>
-            <div style={{ fontSize: "1.75rem", fontWeight: 800, marginTop: "0.35rem" }}>
-              {user?.co2SavedKg || 0} kg CO₂
+            <div className="home-stat-num">
+              {totalCo2SavedKg} kg CO₂
             </div>
-            <div style={{ fontSize: "0.75rem", color: "var(--slate-600)" }}>Estimated using 0.192 kg CO₂/km factor</div>
+            <div style={{ fontSize: "0.75rem", color: "var(--slate-600)", marginTop: "0.25rem" }}>
+              Base 0.16 kg/km • Normal: 0.16 − 0.16÷riders • Auto: 0.16 − 0.16÷3 • EV: full 0.16/km
+            </div>
           </div>
 
           <div className="card">
-            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", color: "var(--emerald-600)", fontWeight: 700 }}>
-              <CheckCircle2 size={18} /> Upcoming & Pending
+            <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", color: "var(--sap-green-dark)", fontWeight: 700 }}>
+              <span className="home-stat-icon"><CheckCircle2 size={17} /></span>
+              <span>Upcoming &amp; Pending</span>
             </div>
-            <div style={{ fontSize: "1.75rem", fontWeight: 800, marginTop: "0.35rem" }}>
+            <div className="home-stat-num">
               {upcoming.length} / {pending.length}
             </div>
-            <div style={{ fontSize: "0.75rem", color: "var(--slate-600)" }}>Confirmed rides / Pending requests</div>
+            <div style={{ fontSize: "0.75rem", color: "var(--slate-600)", marginTop: "0.25rem" }}>Confirmed rides / Pending requests</div>
           </div>
         </div>
 
-        {/* Live Active Drivers Near Student's Location + Map */}
-        <div className="card" style={{ marginBottom: "1.75rem" }}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: "0.75rem",
-              marginBottom: "1rem"
-            }}
-          >
-            <div>
-              <h2 style={{ margin: 0, fontSize: "1.18rem", display: "flex", alignItems: "center", gap: "0.45rem" }}>
-                <Radio size={18} color="#087f5b" /> Active Drivers Around Your Location
-              </h2>
-              <p style={{ margin: "0.2rem 0 0", fontSize: "0.84rem", color: "var(--slate-600)" }}>
-                Verified drivers currently online near your campus pickup hub appear live on the map and below.
-              </p>
+        {/* Future Aspects of Organization & Upcoming Ride Features */}
+        <div className="grid-2" style={{ marginBottom: "2rem" }}>
+          <div className="card">
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.75rem" }}>
+              <Rocket size={19} color="#087f5b" />
+              <h2 style={{ margin: 0, fontSize: "1.15rem" }}>Future Aspects of the Organization</h2>
             </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setSearchedLocation(studentLocation);
-                loadNearbyDrivers(studentLocation);
-              }}
-              style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}
-            >
-              <MapPin size={16} color="#087f5b" />
-              <input
-                list="student-home-locs"
-                className="input"
-                style={{ width: "210px" }}
-                placeholder="Your location..."
-                value={studentLocation}
-                onChange={(e) => setStudentLocation(e.target.value)}
-              />
-              <button type="submit" className="btn btn-primary btn-sm">
-                Refresh Nearby
-              </button>
-              <datalist id="student-home-locs">
-                {KIIT_LOCATIONS.map((loc) => (
-                  <option key={loc} value={loc} />
-                ))}
-              </datalist>
-            </form>
+            <p style={{ marginTop: 0, fontSize: "0.86rem", color: "var(--slate-600)" }}>
+              Scaling KIIT ShareRide from a campus carpool pilot into a unified, sustainable student mobility network.
+            </p>
+            <div style={{ display: "grid", gap: "0.75rem" }}>
+              <div className="home-feature-tile" style={{ padding: "0.75rem", borderRadius: "10px" }}>
+                <strong style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "var(--emerald-900)", fontSize: "0.9rem" }}>
+                  <Leaf size={15} /> Zero-Emission Campus EV Shuttles
+                </strong>
+                <div style={{ fontSize: "0.81rem", color: "var(--slate-700)", marginTop: "0.2rem" }}>
+                  Scheduled electric shuttle loops linking KP/QC hostels, Campus 15, Patia Square, and Master Canteen.
+                </div>
+              </div>
+              <div className="home-feature-tile" style={{ padding: "0.75rem", borderRadius: "10px" }}>
+                <strong style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "var(--slate-900)", fontSize: "0.9rem" }}>
+                  <ShieldCheck size={15} color="#087f5b" /> Inter-University Verified Grid
+                </strong>
+                <div style={{ fontSize: "0.81rem", color: "var(--slate-700)", marginTop: "0.2rem" }}>
+                  Extending verified `.ac.in` campus carpooling across Patia, Infocity, Bhubaneswar Airport, and Cuttack.
+                </div>
+              </div>
+              <div className="home-feature-tile" style={{ padding: "0.75rem", borderRadius: "10px" }}>
+                <strong style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "var(--slate-900)", fontSize: "0.9rem" }}>
+                  <Wallet size={15} color="#087f5b" /> Green Mobility Reward Credits
+                </strong>
+                <div style={{ fontSize: "0.81rem", color: "var(--slate-700)", marginTop: "0.2rem" }}>
+                  Cumulative fare savings and CO₂ milestones converted into student sustainability badges &amp; transport perks.
+                </div>
+              </div>
+            </div>
           </div>
 
-          {feedback && (
-            <div className={`alert ${feedback.type === "error" ? "alert-error" : "alert-success"}`}>
-              {feedback.message}
+          <div className="card">
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.75rem" }}>
+              <Sparkles size={19} color="#087f5b" />
+              <h2 style={{ margin: 0, fontSize: "1.15rem" }}>Upcoming Features for Rides</h2>
             </div>
-          )}
-
-          <div style={{ marginBottom: "1.1rem" }}>
-            <RideMap
-              pickup={searchedLocation}
-              rides={nearbyDrivers}
-              selectedRideId={selectedDriverRideId}
-              onSelectRide={(ride) => setSelectedDriverRideId(ride.rideId)}
-              onPickLocation={(kind, loc) => {
-                if (kind === "pickup") {
-                  setStudentLocation(loc);
-                  setSearchedLocation(loc);
-                  loadNearbyDrivers(loc);
-                }
-              }}
-              title="Live Campus Driver Radar"
-              subtitle={`Active verified drivers near ${searchedLocation || "KIIT Campus"}`}
-              height={320}
-            />
+            <p style={{ marginTop: 0, fontSize: "0.86rem", color: "var(--slate-600)" }}>
+              Next-generation ride capabilities coming soon for verified KIIT student commuters.
+            </p>
+            <div style={{ display: "grid", gap: "0.75rem" }}>
+              <div className="home-feature-tile" style={{ padding: "0.75rem", borderRadius: "10px" }}>
+                <strong style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "var(--slate-900)", fontSize: "0.9rem" }}>
+                  <Navigation size={15} color="#087f5b" /> Live GPS Telemetry &amp; Pickup ETA
+                </strong>
+                <div style={{ fontSize: "0.81rem", color: "var(--slate-700)", marginTop: "0.2rem" }}>
+                  Real-time driver turn-by-turn progress on Bhubaneswar corridors with instant 5-minute arrival alerts.
+                </div>
+              </div>
+              <div className="home-feature-tile" style={{ padding: "0.75rem", borderRadius: "10px" }}>
+                <strong style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "var(--slate-900)", fontSize: "0.9rem" }}>
+                  <CreditCard size={15} color="#087f5b" /> One-Tap UPI Fair-Split Settlement
+                </strong>
+                <div style={{ fontSize: "0.81rem", color: "var(--slate-700)", marginTop: "0.2rem" }}>
+                  Automatic equal split (`total fare ÷ riders`) settled transparently via UPI when trips complete.
+                </div>
+              </div>
+              <div className="home-feature-tile" style={{ padding: "0.75rem", borderRadius: "10px" }}>
+                <strong style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "var(--slate-900)", fontSize: "0.9rem" }}>
+                  <Repeat size={15} color="#087f5b" /> Recurring Semester Commute Passes
+                </strong>
+                <div style={{ fontSize: "0.81rem", color: "var(--slate-700)", marginTop: "0.2rem" }}>
+                  Set weekday morning &amp; evening hostel-to-campus schedules once and stay auto-matched with regular drivers.
+                </div>
+              </div>
+            </div>
           </div>
-
-          {nearbyDrivers.length === 0 ? (
-            <div style={{ padding: "0.85rem", background: "var(--slate-50)", borderRadius: "10px", color: "var(--slate-600)", fontSize: "0.9rem" }}>
-              No drivers are currently active around <strong>{studentLocation || "this area"}</strong>.
-              When a verified driver goes active near here, they will appear immediately on the radar and here.
-            </div>
-          ) : (
-            <div className="grid-2">
-              {nearbyDrivers.map((ride) => (
-                <RideCard
-                  key={ride.rideId}
-                  ride={ride}
-                  isSelected={selectedDriverRideId === ride.rideId}
-                  onPreviewMap={(r) => setSelectedDriverRideId(r.rideId)}
-                  isOwnRide={user?.userId === ride.driverId}
-                  isBooking={bookingBusy}
-                  onBook={handleBookNearby}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div style={{ marginBottom: "2rem" }}>
-          <h2 style={{ fontSize: "1.15rem", marginBottom: "0.65rem" }}>Search Scheduled & Live Rides</h2>
-          <SearchBar onSearch={handleSearch} buttonLabel="Smart Match" />
         </div>
 
         {loading ? (
           <div className="card">Loading your dashboard activity...</div>
         ) : (
           <div className="grid-2">
-            <div>
-              <h2 style={{ fontSize: "1.15rem", display: "flex", alignItems: "center", gap: "0.45rem" }}>
+            <div className="home-section-panel" style={{ padding: "1.2rem" }}>
+              <h2 style={{ fontSize: "1.15rem", display: "flex", alignItems: "center", gap: "0.45rem", marginTop: 0 }}>
                 <CheckCircle2 size={18} color="#087f5b" /> Upcoming Bookings ({upcoming.length})
               </h2>
               {upcoming.length === 0 ? (
-                <div className="card" style={{ color: "var(--slate-600)" }}>
+                <div className="home-feature-tile" style={{ padding: "0.9rem", borderRadius: "10px", color: "var(--slate-600)" }}>
                   No confirmed upcoming rides yet.{" "}
-                  <Link to="/student/find-ride" style={{ color: "var(--emerald-600)", fontWeight: 600 }}>
+                  <Link to="/student/find-ride" style={{ color: "var(--sap-green-dark)", fontWeight: 700 }}>
                     Find a ride
                   </Link>
                 </div>
@@ -272,12 +258,14 @@ export default function StudentHome({ user }) {
               )}
             </div>
 
-            <div>
-              <h2 style={{ fontSize: "1.15rem", display: "flex", alignItems: "center", gap: "0.45rem" }}>
+            <div className="home-section-panel" style={{ padding: "1.2rem" }}>
+              <h2 style={{ fontSize: "1.15rem", display: "flex", alignItems: "center", gap: "0.45rem", marginTop: 0 }}>
                 <Clock size={18} color="#b45309" /> Pending Booking Requests ({pending.length})
               </h2>
               {pending.length === 0 ? (
-                <div className="card" style={{ color: "var(--slate-600)" }}>No pending requests right now.</div>
+                <div className="home-feature-tile" style={{ padding: "0.9rem", borderRadius: "10px", color: "var(--slate-600)" }}>
+                  No pending requests right now.
+                </div>
               ) : (
                 <div style={{ display: "grid", gap: "0.9rem" }}>
                   {pending.slice(0, 3).map((b) => (
@@ -290,7 +278,9 @@ export default function StudentHome({ user }) {
                 Recent Completed Trips ({completedTrips.length})
               </h2>
               {completedTrips.length === 0 ? (
-                <div className="card" style={{ color: "var(--slate-600)" }}>No completed shared trips yet.</div>
+                <div className="home-feature-tile" style={{ padding: "0.9rem", borderRadius: "10px", color: "var(--slate-600)" }}>
+                  No completed shared trips yet.
+                </div>
               ) : (
                 <div style={{ display: "grid", gap: "0.75rem" }}>
                   {completedTrips.slice(0, 3).map((t) => (

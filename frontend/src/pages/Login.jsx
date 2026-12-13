@@ -24,7 +24,7 @@ export default function Login() {
     setLoading(true);
     try {
       const res = await authService.login(loginEmail, loginPassword, targetPortal);
-      const dest = (res.user?.activePortal || res.user?.role) === "DRIVER" ? "/driver" : "/student";
+      const dest = res.user?.role === "DRIVER" ? "/driver" : "/student";
       navigate(dest);
     } catch (err) {
       setError(err.message);
@@ -116,7 +116,7 @@ export default function Login() {
                 }}
               >
                 {portal === "STUDENT"
-                  ? "Student accounts access Student features only. Drivers may also sign into Student view."
+                  ? "Student portal requires a verified Student account. Driver accounts must sign into the Driver portal."
                   : "Driver portal requires a verified Driver account. Student accounts are restricted from Driver access."}
               </div>
 

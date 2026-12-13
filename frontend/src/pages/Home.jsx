@@ -2,10 +2,10 @@ import { Link } from "react-router-dom";
 import { ShieldCheck, Route, Mail, Leaf, ArrowRight, Car, GraduationCap } from "lucide-react";
 
 export default function Home({ user }) {
-  const isDriverPortal = user?.role === "DRIVER" && (user?.activePortal || user?.role) === "DRIVER";
+  const isDriverPortal = user?.role === "DRIVER";
 
   return (
-    <div>
+    <div className="home-beige-page" style={{ padding: "0.25rem 1rem 2.5rem" }}>
       <section className="hero">
         <div className="container hero-grid">
           <div>
@@ -52,8 +52,8 @@ export default function Home({ user }) {
                 <div className="stat-label">Student & Driver RBAC</div>
               </div>
               <div className="stat-box">
-                <div className="stat-value">0.192 kg</div>
-                <div className="stat-label">Est. CO₂ saved / km</div>
+                <div className="stat-value">0.16 kg</div>
+                <div className="stat-label">Base CO₂ rate / km</div>
               </div>
             </div>
           </div>
@@ -61,16 +61,16 @@ export default function Home({ user }) {
           <div className="card" style={{ color: "var(--slate-900)" }}>
             <h3 style={{ marginTop: 0, marginBottom: "1rem" }}>Two Dedicated Role Portals</h3>
             <div style={{ display: "grid", gap: "0.9rem" }}>
-              <div style={{ padding: "0.85rem", borderRadius: "12px", background: "var(--emerald-50)", border: "1px solid var(--emerald-100)" }}>
+              <div className="home-feature-tile" style={{ padding: "0.85rem", borderRadius: "12px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontWeight: 700, color: "var(--emerald-900)" }}>
                   <GraduationCap size={19} /> Student / Passenger Portal
                 </div>
                 <p style={{ margin: "0.3rem 0 0", fontSize: "0.84rem", color: "var(--slate-700)" }}>
-                  Smart ride matching, Bhubaneswar live route map, Term Break Travel Board, seat requests, and safety reporting.
+                  Smart ride matching, Bhubaneswar live route map, seat requests, and safety reporting.
                 </p>
               </div>
 
-              <div style={{ padding: "0.85rem", borderRadius: "12px", background: "var(--amber-100)", border: "1px solid #fde68a" }}>
+              <div className="home-feature-tile" style={{ padding: "0.85rem", borderRadius: "12px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontWeight: 700, color: "var(--amber-700)" }}>
                   <Car size={19} /> Driver / Ride Provider Portal
                 </div>

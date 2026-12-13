@@ -5,7 +5,7 @@ const { sendNotification } = require("../../shared/notifier");
 const {
   estimateRouteDistanceKm,
   calculateCarbonAndFuelSavings,
-  calculatePerPersonContribution
+  calculateSharedRideSavings
 } = require("../../shared/calculators");
 const {
   ok,
@@ -87,7 +87,19 @@ exports.handler = async (event) => {
       const confirmed = bookings.filter((b) => b.status === "CONFIRMED");
       const totalPassengers = confirmed.reduce((sum, b) => sum + (b.seatsRequested || 1), 0);
       const distanceKm = ride.distanceKm || estimateRouteDistanceKm(ride.pickup || ride.origin, ride.destination);
-      const eco = calculateCarbonAndFuelSavings({ distanceKm, sharedPassengers: totalPassengers });
+      const rideVehicleType = String(ride.vehicleType || "CAR").toUpperCase();
+      const peopleSharing =
+        rideVehicleType === "AUTO"
+          ? 3
+          : ride.totalSeats > 1
+          ? Math.max(ride.totalSeats, totalPassengers)
+          : Math.max(2, totalPassengers + 1);
+      const eco = calculateCarbonAndFuelSavings({
+        distanceKm,
+        sharedPassengers: totalPassengers,
+        vehicleType: rideVehicleType,
+        peopleTravelling: peopleSharing
+      });
 
       const now = new Date().toISOString();
       if (!trip) {
@@ -108,10 +120,21 @@ exports.handler = async (event) => {
         };
       }
 
+      const tripFareEarned = confirmed.reduce(
+        (sum, b) =>
+          sum +
+          Number(
+            b.estimatedContribution ??
+              (b.seatsRequested || 1) * (ride.estimatedPerPersonCost ?? ride.pricePerSeat ?? 0)
+          ),
+        0
+      );
+
       const updatedTrip = {
         ...trip,
         completionStatus: nextStatus,
         totalPassengers,
+        fareEarnedInr: tripFareEarned,
         distanceKm,
         estimatedCo2SavedKg: eco.estimatedCo2SavedKg,
         estimatedFuelSavedLiters: eco.estimatedFuelSavedLiters,
@@ -120,28 +143,43 @@ exports.handler = async (event) => {
       await db.putTrip(updatedTrip);
       await db.updateRideStatus(ride.rideId, nextStatus === "STARTED" ? "IN_PROGRESS" : "COMPLETED");
 
-      // Credit impact stats on completion
+      // Credit cumulative driver & passenger stats on completion
       if (nextStatus === "COMPLETED" && trip.completionStatus !== "COMPLETED") {
         const driverProfile = await db.getUserById(ride.driverId);
         if (driverProfile) {
           await db.putUser({
             ...driverProfile,
             ridesOffered: (driverProfile.ridesOffered || 0) + 1,
+            passengersTransported: (driverProfile.passengersTransported || 0) + totalPassengers,
+            moneyEarnedInr: (driverProfile.moneyEarnedInr || 0) + tripFareEarned,
             co2SavedKg: Number(((driverProfile.co2SavedKg || 0) + eco.estimatedCo2SavedKg).toFixed(2)),
             updatedAt: now
           });
         }
-        const perPersonShare = calculatePerPersonContribution(ride.estimatedCost, Math.max(1, totalPassengers));
-        const soloTaxiEstimate = Math.max(perPersonShare + 120, 200);
+        const totalFare =
+          Number(ride.estimatedCost || 0) ||
+          Number(ride.pricePerSeat || ride.estimatedPerPersonCost || 0) * peopleSharing;
+
         for (const b of confirmed) {
           const pax = await db.getUserById(b.passengerId);
           if (pax) {
-            const paxEco = calculateCarbonAndFuelSavings({ distanceKm, sharedPassengers: 1 });
+            const paxEco = calculateCarbonAndFuelSavings({
+              distanceKm,
+              sharedPassengers: 1,
+              vehicleType: rideVehicleType,
+              peopleTravelling: b.peopleSharing || peopleSharing
+            });
+            const paxSavings = calculateSharedRideSavings({
+              totalFare: b.totalFare || totalFare,
+              peopleSharing: b.peopleSharing || peopleSharing,
+              seatsBooked: b.seatsRequested || b.seatsBooked || 1,
+              pricePerSeat: ride.pricePerSeat || ride.estimatedPerPersonCost || 0
+            });
             await db.putUser({
               ...pax,
               ridesTaken: (pax.ridesTaken || 0) + 1,
               co2SavedKg: Number(((pax.co2SavedKg || 0) + paxEco.estimatedCo2SavedKg).toFixed(2)),
-              moneySavedInr: (pax.moneySavedInr || 0) + Math.max(50, soloTaxiEstimate - perPersonShare),
+              moneySavedInr: (pax.moneySavedInr || 0) + paxSavings.moneySavedInr,
               updatedAt: now
             });
           }

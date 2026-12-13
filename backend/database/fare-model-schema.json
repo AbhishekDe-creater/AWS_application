@@ -1,0 +1,61 @@
+{
+  "TableName": "KIIT_ShareRide_FareModel",
+  "KeySchema": [
+    { "AttributeName": "recordType", "KeyType": "HASH" },
+    { "AttributeName": "recordKey", "KeyType": "RANGE" }
+  ],
+  "AttributeDefinitions": [
+    { "AttributeName": "recordType", "AttributeType": "S" },
+    { "AttributeName": "recordKey", "AttributeType": "S" }
+  ],
+  "BillingMode": "PAY_PER_REQUEST",
+  "Assumptions": {
+    "recordType": "ASSUMPTIONS",
+    "recordKey": "DEFAULT",
+    "baseChargeInr": 50,
+    "distanceRatePerKmInr": 14,
+    "timeRatePerMinInr": 1.5,
+    "bookingPlatformFeeInr": 10,
+    "minimumFareInr": 100,
+    "maxPassengers": 4,
+    "evEfficiencyKmPerKwh": 6,
+    "electricityCostLowInrPerKwh": 8,
+    "electricityCostHighInrPerKwh": 12,
+    "waitingFreeMinutes": 5,
+    "waitingChargePerMinInr": 1.5,
+    "nightSurchargeAfter10PmInr": 20,
+    "formulaText": "MAX(minimum, base + km*distanceRate + minutes*timeRate + bookingFee)"
+  },
+  "RouteFares": [
+    { "destination": "Patia Square", "approxDistanceKm": 2, "estimatedTimeMin": 8, "fullCarFareInr": 100, "perStudentSplit": { "1": 100, "2": 50, "3": 34, "4": 25 }, "evEnergyKwh": 0.33 },
+    { "destination": "Infocity Square", "approxDistanceKm": 3, "estimatedTimeMin": 10, "fullCarFareInr": 117, "perStudentSplit": { "1": 117, "2": 59, "3": 39, "4": 30 }, "evEnergyKwh": 0.50 },
+    { "destination": "Nandankanan Zoo", "approxDistanceKm": 8, "estimatedTimeMin": 20, "fullCarFareInr": 202, "perStudentSplit": { "1": 202, "2": 101, "3": 68, "4": 51 }, "evEnergyKwh": 1.33 },
+    { "destination": "Jaydev Vihar", "approxDistanceKm": 8, "estimatedTimeMin": 20, "fullCarFareInr": 202, "perStudentSplit": { "1": 202, "2": 101, "3": 68, "4": 51 }, "evEnergyKwh": 1.33 },
+    { "destination": "DN Regalia Mall", "approxDistanceKm": 14, "estimatedTimeMin": 30, "fullCarFareInr": 301, "perStudentSplit": { "1": 301, "2": 151, "3": 101, "4": 76 }, "evEnergyKwh": 2.33 },
+    { "destination": "Esplanade One Mall", "approxDistanceKm": 10, "estimatedTimeMin": 25, "fullCarFareInr": 238, "perStudentSplit": { "1": 238, "2": 119, "3": 80, "4": 60 }, "evEnergyKwh": 1.67 },
+    { "destination": "Bhubaneswar Railway Station", "approxDistanceKm": 12, "estimatedTimeMin": 28, "fullCarFareInr": 270, "perStudentSplit": { "1": 270, "2": 135, "3": 90, "4": 68 }, "evEnergyKwh": 2.00 },
+    { "destination": "Bhubaneswar Airport", "approxDistanceKm": 14, "estimatedTimeMin": 30, "fullCarFareInr": 301, "perStudentSplit": { "1": 301, "2": 151, "3": 101, "4": 76 }, "evEnergyKwh": 2.33 },
+    { "destination": "Ram Mandir", "approxDistanceKm": 11, "estimatedTimeMin": 25, "fullCarFareInr": 252, "perStudentSplit": { "1": 252, "2": 126, "3": 84, "4": 63 }, "evEnergyKwh": 1.83 },
+    { "destination": "Baramunda Bus Stand", "approxDistanceKm": 13, "estimatedTimeMin": 30, "fullCarFareInr": 287, "perStudentSplit": { "1": 287, "2": 144, "3": 96, "4": 72 }, "evEnergyKwh": 2.17 },
+    { "destination": "Khandagiri Caves", "approxDistanceKm": 18, "estimatedTimeMin": 40, "fullCarFareInr": 372, "perStudentSplit": { "1": 372, "2": 186, "3": 124, "4": 93 }, "evEnergyKwh": 3.00 },
+    { "destination": "Lingaraj Temple", "approxDistanceKm": 17, "estimatedTimeMin": 35, "fullCarFareInr": 351, "perStudentSplit": { "1": 351, "2": 176, "3": 117, "4": 88 }, "evEnergyKwh": 2.83 }
+  ],
+  "TripCostModel": {
+    "sampleRoute": "Bhubaneswar Airport (14 km / 30 min)",
+    "totalTripCostInr": 300,
+    "driverPayoutInr": 150,
+    "electricityChargingInr": 25,
+    "tyresMaintenanceInr": 20,
+    "depreciationInsuranceReserveInr": 45,
+    "platformPaymentCostsInr": 30,
+    "operatingContingencyInr": 30
+  },
+  "MarketReferences": [
+    { "reference": "Uber Go, Bhubaneswar", "figure": "₹208 average / 22-minute trip", "sourceUrl": "https://www.uber.com/global/en/r/cities/bhubaneswar-odisha-in/" },
+    { "reference": "Local Dzire / Etios tariff", "figure": "₹13/km" },
+    { "reference": "Local sedan tariff", "figure": "₹13/km" },
+    { "reference": "Local SUV tariff", "figure": "₹18/km" },
+    { "reference": "Taxigator estimate", "figure": "₹7.70/km and ~₹66 start estimate" },
+    { "reference": "KIIT transport information", "figure": "Airport / station connectivity reference", "sourceUrl": "https://kiit.ac.in/" }
+  ]
+}

@@ -6,12 +6,22 @@ import {
   findPlaceCoords,
   getRideRoutePoints,
   estimateDistanceKm,
+  getBhubaneswarRouteTiming,
   buildBhubaneswarRoadPath
 } from "../assets/locations";
 
 const CAMPUS_CENTER = [20.3545, 85.8187];
 const BBSR_CENTER = [20.2961, 85.8245];
 const MAP_KEY_STORAGE = "kiit_shareride_map_api_config";
+
+const SHARED_AUTO_STANDS = [
+  { name: "KIIT Campus 15", lat: 20.3553, lng: 85.8199, bearing: 35, info: "Campus 15 Gate Auto Stand • ₹15–₹30 shared" },
+  { name: "KIIT Square", lat: 20.3542, lng: 85.8273, bearing: 110, info: "KIIT Square Shared Autos • Patia & Station" },
+  { name: "Patia Square", lat: 20.3574, lng: 85.8258, bearing: 175, info: "Patia Auto Hub • Jaydev Vihar / Rasulgarh" },
+  { name: "Infocity Square", lat: 20.3385, lng: 85.8149, bearing: 200, info: "Infocity Shared Auto Stand • Chandrasekharpur" },
+  { name: "Jaydev Vihar", lat: 20.2969, lng: 85.8181, bearing: 160, info: "Jaydev Vihar Auto Stand • City & Airport feeder" },
+  { name: "Master Canteen Railway Station", lat: 20.2686, lng: 85.841, bearing: 340, info: "Station Auto Stand • 24/7 Campus shuttles" }
+];
 
 // Reliable OpenStreetMap tiles (200 OK on all Indian/local networks) + CSS Uber Dark filter
 const BUILTIN_TILES = {
@@ -208,15 +218,40 @@ function createTopDownVehicleHtml(vehicleType = "CAR", rotationDeg = 0, isSelect
     ? "filter:drop-shadow(0 0 8px rgba(255,255,255,0.65)) drop-shadow(0 6px 10px rgba(0,0,0,0.7));"
     : "filter:drop-shadow(0 4px 8px rgba(0,0,0,0.65));";
 
-  if (vehicleType === "BIKE") {
-    return `<div style="width:28px;height:38px;display:flex;align-items:center;justify-content:center;transform:rotate(${rotationDeg}deg);${ringGlow}">
-      <svg width="20" height="34" viewBox="0 0 20 34" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="7" y="1" width="6" height="8" rx="2.5" fill="#1f2937"/>
-        <rect x="7" y="25" width="6" height="8" rx="2.5" fill="#1f2937"/>
-        <rect x="3" y="8" width="14" height="3" rx="1.5" fill="#d1d5db"/>
-        <rect x="5" y="9" width="10" height="16" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
-        <rect x="7" y="14" width="6" height="8" rx="2" fill="#111827"/>
-        <circle cx="10" cy="6" r="1.5" fill="#fef08a"/>
+  if (vehicleType === "AUTO") {
+    return `<div style="width:30px;height:40px;display:flex;align-items:center;justify-content:center;transform:rotate(${rotationDeg}deg);${ringGlow}">
+      <svg width="24" height="36" viewBox="0 0 24 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="9" y="1.5" width="6" height="5" rx="2" fill="#1f2937"/>
+        <path d="M8 5.5C8 4 10 3.5 12 3.5C14 3.5 16 4 16 5.5L19 12V30C19 32.5 17 34 12 34C7 34 5 32.5 5 30V12L8 5.5Z" fill="#15803d" stroke="${isSelected ? "#ffffff" : "#fde047"}" stroke-width="1.3"/>
+        <path d="M7.5 11.5C7.5 9.8 9.2 9 12 9C14.8 9 16.5 9.8 16.5 11.5L15.8 14.5H8.2L7.5 11.5Z" fill="#0f172a"/>
+        <rect x="6.2" y="14.5" width="11.6" height="15" rx="3.5" fill="#facc15" stroke="#eab308" stroke-width="0.9"/>
+        <circle cx="12" cy="4.2" r="1.4" fill="#fef08a"/>
+        <rect x="6" y="31.5" width="3.5" height="1.5" rx="0.7" fill="#ef4444"/>
+        <rect x="14.5" y="31.5" width="3.5" height="1.5" rx="0.7" fill="#ef4444"/>
+      </svg>
+    </div>`;
+  }
+
+  if (vehicleType === "EV") {
+    return `<div style="position:relative;width:44px;height:52px;display:flex;align-items:center;justify-content:center;transform:rotate(${rotationDeg}deg);">
+      <span style="position:absolute;inset:2px;border-radius:999px;background:radial-gradient(circle, rgba(34,197,94,0.34) 0%, rgba(34,197,94,0.08) 65%, transparent 75%);border:1.5px solid rgba(34,197,94,0.55);pointer-events:none;"></span>
+      <svg width="28" height="44" viewBox="0 0 28 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="position:relative;filter:drop-shadow(0 4px 10px rgba(22,163,74,0.65));">
+        <defs>
+          <linearGradient id="evBody" x1="4" y1="2" x2="24" y2="42" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#4ade80"/>
+            <stop offset="50%" stop-color="#22c55e"/>
+            <stop offset="100%" stop-color="#15803d"/>
+          </linearGradient>
+        </defs>
+        <rect x="3" y="2" width="22" height="40" rx="8" fill="url(#evBody)" stroke="${isSelected ? "#ffffff" : "#86efac"}" stroke-width="1.4"/>
+        <path d="M6.5 13C6.5 10.2 8.5 8.5 14 8.5C19.5 8.5 21.5 10.2 21.5 13L20.3 17.2H7.7L6.5 13Z" fill="#0f172a"/>
+        <rect x="7" y="16.5" width="14" height="12.5" rx="3.2" fill="#16a34a" stroke="#86efac" stroke-width="0.9"/>
+        <path d="M15.4 18.2L11.5 23.2H14L12.6 27.6L16.5 22.6H14L15.4 18.2Z" fill="#ffffff"/>
+        <path d="M7.7 30H20.3L21.3 33.8C21.3 35.5 19.3 36.5 14 36.5C8.7 36.5 6.7 35.5 6.7 33.8L7.7 30Z" fill="#0f172a"/>
+        <rect x="5.2" y="2.8" width="4.4" height="2" rx="1" fill="#fef08a"/>
+        <rect x="18.4" y="2.8" width="4.4" height="2" rx="1" fill="#fef08a"/>
+        <rect x="5.8" y="39" width="4.2" height="1.8" rx="0.9" fill="#ef4444"/>
+        <rect x="18" y="39" width="4.2" height="1.8" rx="0.9" fill="#ef4444"/>
       </svg>
     </div>`;
   }
@@ -289,7 +324,8 @@ export default function RideMap({
   subtitle = "Pickup zones • shared routes • nearby riders",
   height = 500,
   defaultStyle = "dark",
-  uberOverlay = true
+  uberOverlay = true,
+  vehicleFilter = "ALL"
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -303,11 +339,41 @@ export default function RideMap({
   const [draftProvider, setDraftProvider] = useState(() => apiMapConfig.provider || "maptiler");
   const [draftKey, setDraftKey] = useState(() => apiMapConfig.apiKey || "");
 
+  const normalizedFilter = String(vehicleFilter || "ALL").toUpperCase();
+  const isNormalCarsOnly = normalizedFilter === "CAR" || normalizedFilter === "CAB_SPLIT";
+  const isEvOnly = normalizedFilter === "EV";
+  const isCarsOnly = isNormalCarsOnly || isEvOnly;
+  const isAutosOnly = normalizedFilter === "AUTO";
+
   const [viewMode, setViewMode] = useState("all");
+  const [showAutos, setShowAutos] = useState(() => !isCarsOnly);
   const [mapStyle, setMapStyle] = useState(() =>
     apiMapConfig.apiKey ? "custom_api" : defaultStyle
   );
   const [roadRoute, setRoadRoute] = useState(null);
+
+  useEffect(() => {
+    if (isCarsOnly) {
+      setShowAutos(false);
+    } else if (isAutosOnly) {
+      setShowAutos(true);
+    }
+  }, [isCarsOnly, isAutosOnly]);
+
+  const effectiveShowAutos = isCarsOnly ? false : isAutosOnly ? true : showAutos;
+
+  const mapRides = useMemo(() => {
+    if (isEvOnly) {
+      return rides.filter((r) => (r.vehicleType || "CAR") === "EV");
+    }
+    if (isNormalCarsOnly) {
+      return rides.filter((r) => !["AUTO", "EV"].includes(r.vehicleType || "CAR"));
+    }
+    if (isAutosOnly) {
+      return rides.filter((r) => (r.vehicleType || "CAR") === "AUTO");
+    }
+    return rides;
+  }, [rides, isEvOnly, isNormalCarsOnly, isAutosOnly]);
 
   const parsedWaypoints = useMemo(() => {
     if (Array.isArray(waypoints)) return waypoints.filter(Boolean);
@@ -318,22 +384,26 @@ export default function RideMap({
   }, [waypoints]);
 
   const selectedRide = useMemo(
-    () => rides.find((r) => r.rideId === selectedRideId) || null,
-    [rides, selectedRideId]
+    () => mapRides.find((r) => r.rideId === selectedRideId) || null,
+    [mapRides, selectedRideId]
   );
 
   const activeRouteInfo = useMemo(() => {
     if (selectedRide) {
       const pts = getRideRoutePoints(selectedRide);
-      const fallbackKm =
-        selectedRide.distanceKm ||
-        estimateDistanceKm(selectedRide.pickup || selectedRide.origin, selectedRide.destination);
+      const pName = selectedRide.pickup || selectedRide.origin;
+      const dName = selectedRide.destination;
+      const timing = getBhubaneswarRouteTiming(pName, dName, selectedRide.departureTime);
       return {
-        pickupName: selectedRide.pickup || selectedRide.origin,
-        destName: selectedRide.destination,
-        vehicleType: selectedRide.vehicleType || "CAR",
+        pickupName: pName,
+        destName: dName,
+        vehicleType: isAutosOnly ? "AUTO" : isEvOnly ? "EV" : selectedRide.vehicleType || "CAR",
         points: pts,
-        fallbackKm
+        fallbackKm: selectedRide.distanceKm || timing.distanceKm || estimateDistanceKm(pName, dName),
+        fallbackMin: selectedRide.estimatedTimeMin || timing.estimatedMinutes,
+        offPeakMinutes: timing.offPeakMinutes,
+        peakMinutes: timing.peakMinutes,
+        estimateStatus: timing.estimateStatus
       };
     }
 
@@ -345,14 +415,19 @@ export default function RideMap({
       })
       .filter(Boolean);
 
+    const timing = pickup && destination ? getBhubaneswarRouteTiming(pickup, destination) : null;
     return {
       pickupName: pickup,
       destName: destination,
-      vehicleType: "CAR",
+      vehicleType: isAutosOnly ? "AUTO" : isEvOnly ? "EV" : "CAR",
       points: pts,
-      fallbackKm: pickup && destination ? estimateDistanceKm(pickup, destination) : null
+      fallbackKm: timing ? timing.distanceKm : null,
+      fallbackMin: timing ? timing.estimatedMinutes : null,
+      offPeakMinutes: timing?.offPeakMinutes || null,
+      peakMinutes: timing?.peakMinutes || null,
+      estimateStatus: timing?.estimateStatus || null
     };
-  }, [selectedRide, pickup, parsedWaypoints, destination]);
+  }, [selectedRide, pickup, parsedWaypoints, destination, isAutosOnly, isEvOnly]);
 
   const activeTileConfig = useMemo(() => {
     if (mapStyle === "custom_api" && apiMapConfig.apiKey && API_MAP_PROVIDERS[apiMapConfig.provider]) {
@@ -512,9 +587,9 @@ export default function RideMap({
       marker.bindPopup(popupEl).addTo(group);
     });
 
-    // 2. Top-down white vehicles for available rides on the Bhubaneswar map
+    // 2. Top-down vehicles for filtered available rides on the Bhubaneswar map
     const headings = [12, 85, 175, 25, 310, 145];
-    rides.forEach((ride, index) => {
+    mapRides.forEach((ride, index) => {
       const originPlace = findPlaceCoords(ride.currentLocation || ride.pickup || ride.origin);
       if (!originPlace) return;
       const destPlace = findPlaceCoords(ride.destination);
@@ -565,13 +640,70 @@ export default function RideMap({
       boundsPoints.push(carPos);
     });
 
+    // 2b. Shared Auto-Rickshaw Stands across KIIT & Bhubaneswar
+    if (effectiveShowAutos) {
+      SHARED_AUTO_STANDS.forEach((stand) => {
+        const autoMarker = L.marker([stand.lat, stand.lng], {
+          icon: createDriverVehicleIcon("AUTO", stand.bearing, false),
+          zIndexOffset: 340
+        });
+
+        const popupEl = document.createElement("div");
+        popupEl.style.fontSize = "12px";
+        popupEl.style.minWidth = "185px";
+        popupEl.innerHTML = `
+          <div style="font-weight:800;color:#14251f">Shared Auto • ${escapeHtml(stand.name)}</div>
+          <div style="color:#475569;margin-top:2px">${escapeHtml(stand.info)}</div>
+        `;
+
+        if (onPickLocation) {
+          const btnRow = document.createElement("div");
+          btnRow.style.display = "flex";
+          btnRow.style.gap = "6px";
+          btnRow.style.marginTop = "8px";
+
+          const pickBtn = document.createElement("button");
+          pickBtn.type = "button";
+          pickBtn.textContent = "Set Pickup";
+          pickBtn.style.cssText =
+            "border:0;background:#15803d;color:#fff;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;";
+          pickBtn.onclick = () => {
+            onPickLocation("pickup", stand.name);
+            map.closePopup();
+          };
+
+          const destBtn = document.createElement("button");
+          destBtn.type = "button";
+          destBtn.textContent = "Set Dest";
+          destBtn.style.cssText =
+            "border:1px solid #cbd5e1;background:#fff;color:#14251f;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;";
+          destBtn.onclick = () => {
+            onPickLocation("destination", stand.name);
+            map.closePopup();
+          };
+
+          btnRow.appendChild(pickBtn);
+          btnRow.appendChild(destBtn);
+          popupEl.appendChild(btnRow);
+        }
+
+        autoMarker.bindPopup(popupEl).addTo(group);
+        if (isAutosOnly) {
+          boundsPoints.push([stand.lat, stand.lng]);
+        }
+      });
+    }
+
     // 3. Single continuous progressive line animation along Bhubaneswar roads
     const pts = activeRouteInfo.points;
     if (pts.length >= 2) {
       const roadPath =
         roadRoute?.latLngs?.length >= 2 ? roadRoute.latLngs : buildBhubaneswarRoadPath(pts);
       const totalKm = roadRoute?.distanceKm || activeRouteInfo.fallbackKm || 12;
-      const totalMin = roadRoute?.durationMin || Math.max(4, Math.round((totalKm / 28) * 60));
+      const totalMin =
+        roadRoute?.durationMin ||
+        activeRouteInfo.fallbackMin ||
+        Math.max(5, Math.round((totalKm / 26) * 60) + 3);
 
       // Continuous Back Line from pickup all the way up to destination
       L.polyline(roadPath, {
@@ -582,9 +714,11 @@ export default function RideMap({
         lineJoin: "round"
       }).addTo(group);
 
+      const isEvActiveRoute = activeRouteInfo.vehicleType === "EV" || isEvOnly;
+
       // Single solid foreground line starting from pickup and growing cleanly up to destination
       const activeLine = L.polyline([roadPath[0]], {
-        color: isDark ? "#ffffff" : "#087f5b",
+        color: isEvActiveRoute ? "#22c55e" : isDark ? "#ffffff" : "#087f5b",
         weight: 4.5,
         opacity: 1,
         lineCap: "round",
@@ -620,11 +754,15 @@ export default function RideMap({
             .bindPopup(`<b>Pickup</b><br/>${escapeHtml(p.name)}`)
             .addTo(group);
         } else if (isEnd) {
+          const rangeText =
+            activeRouteInfo.offPeakMinutes && activeRouteInfo.peakMinutes
+              ? `<br/><span style="color:#64748b;font-size:11px">Off-peak: ${activeRouteInfo.offPeakMinutes.min}–${activeRouteInfo.offPeakMinutes.max} min • Peak: ${activeRouteInfo.peakMinutes.min}–${activeRouteInfo.peakMinutes.max} min</span>`
+              : "";
           L.marker([p.lat, p.lng], {
             icon: createUberSquarePin(true),
             zIndexOffset: 760
           })
-            .bindPopup(`<b>Destination</b><br/>${escapeHtml(p.name)}<br/>${totalKm} km • ~${totalMin} min`)
+            .bindPopup(`<b>Destination</b><br/>${escapeHtml(p.name)}<br/>${totalKm} km • ~${totalMin} min${rangeText}`)
             .addTo(group);
         } else {
           L.marker([p.lat, p.lng], {
@@ -697,7 +835,7 @@ export default function RideMap({
     } else {
       map.setView(BBSR_CENTER, 12);
     }
-  }, [rides, activeRouteInfo, roadRoute, selectedRide, selectedRideId, viewMode, activeTileConfig, onSelectRide, onPickLocation]);
+  }, [mapRides, activeRouteInfo, roadRoute, selectedRide, selectedRideId, viewMode, effectiveShowAutos, isAutosOnly, activeTileConfig, onSelectRide, onPickLocation]);
 
   function handleSaveApiMap(e) {
     e.preventDefault();
@@ -722,7 +860,13 @@ export default function RideMap({
 
   const displayedKm = roadRoute?.distanceKm || activeRouteInfo.fallbackKm;
   const displayedMin =
-    roadRoute?.durationMin || (displayedKm ? Math.max(4, Math.round((displayedKm / 28) * 60)) : null);
+    roadRoute?.durationMin ||
+    activeRouteInfo.fallbackMin ||
+    (displayedKm ? Math.max(5, Math.round((displayedKm / 26) * 60) + 3) : null);
+  const etaRangeNote =
+    activeRouteInfo.offPeakMinutes && activeRouteInfo.peakMinutes
+      ? `${activeRouteInfo.offPeakMinutes.min}–${activeRouteInfo.offPeakMinutes.max} min off-peak`
+      : null;
 
   return (
     <section
@@ -765,6 +909,21 @@ export default function RideMap({
             onClick={() => setViewMode("campus")}
           >
             KIIT campus
+          </button>
+          <button
+            type="button"
+            className={`pill ${effectiveShowAutos ? "active" : ""}`}
+            disabled={isCarsOnly || isAutosOnly}
+            onClick={() => setShowAutos((prev) => !prev)}
+            title={
+              isCarsOnly
+                ? "Autos hidden while Cabs/Cars filter is active"
+                : isAutosOnly
+                ? "Auto-Rickshaws only mode active"
+                : "Show or hide shared auto-rickshaws on the map"
+            }
+          >
+            Autos
           </button>
           <button
             type="button"
@@ -854,13 +1013,52 @@ export default function RideMap({
         <div ref={containerRef} className="leaflet-host" style={{ height: `${height}px`, width: "100%" }} />
 
         <div className="mapnote">
-          <span className="dot" /> {rides.length} active ride{rides.length === 1 ? "" : "s"} in Bhubaneswar &nbsp;{" "}
-          <span style={{ color: activeTileConfig.isDark ? "#ffffff" : "#087f5b", fontWeight: 800 }}>━</span>{" "}
-          {displayedKm ? `${displayedKm} km road route` : "Planned shared route"}
+          <span className="dot" />{" "}
+          {isAutosOnly
+            ? `${mapRides.length + SHARED_AUTO_STANDS.length} autos`
+            : isEvOnly
+            ? `${mapRides.length} EV vehicle${mapRides.length === 1 ? "" : "s"} ⚡`
+            : isCarsOnly
+            ? `${mapRides.length} car${mapRides.length === 1 ? "" : "s"}`
+            : `${mapRides.length} ride${mapRides.length === 1 ? "" : "s"}${
+                effectiveShowAutos ? ` + ${SHARED_AUTO_STANDS.length} autos` : ""
+              }`}{" "}
+          &nbsp;{" "}
+          <span
+            style={{
+              color:
+                activeRouteInfo.vehicleType === "EV" || isEvOnly
+                  ? "#22c55e"
+                  : activeTileConfig.isDark
+                  ? "#ffffff"
+                  : "#087f5b",
+              fontWeight: 800
+            }}
+          >
+            ━
+          </span>{" "}
+          {displayedKm
+            ? `${displayedKm} km road route${displayedMin ? ` • ~${displayedMin} min` : ""}${
+                etaRangeNote ? ` (${etaRangeNote})` : ""
+              }`
+            : "Planned shared route"}
+          {activeRouteInfo.vehicleType === "EV" || isEvOnly ? " • ⚡ EV Ride" : ""}
           {mapStyle === "custom_api" && apiMapConfig.apiKey
             ? ` • ${API_MAP_PROVIDERS[apiMapConfig.provider]?.name}`
             : ""}
         </div>
+      </div>
+
+      <div
+        style={{
+          padding: "0.48rem 1rem",
+          fontSize: "0.74rem",
+          color: activeTileConfig.isDark ? "#9ca3af" : "var(--muted)",
+          borderTop: `1px solid ${activeTileConfig.isDark ? "#27292e" : "var(--line)"}`,
+          background: activeTileConfig.isDark ? "#121316" : "#f8fafc"
+        }}
+      >
+        Note: Route timings shown on the map are considered without live traffic conditions.
       </div>
     </section>
   );

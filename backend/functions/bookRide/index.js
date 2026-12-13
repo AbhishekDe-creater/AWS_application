@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const db = require("../../shared/db");
 const { getAuthUser } = require("../../shared/auth");
+const { calculateSharedRideSavings, calculateCarbonAndFuelSavings, estimateRouteDistanceKm } = require("../../shared/calculators");
 const { sendNotification } = require("../../shared/notifier");
 const {
   created,
@@ -55,6 +56,23 @@ exports.handler = async (event) => {
     const passengerProfile = await db.getUserById(authUser.userId);
     const now = new Date().toISOString();
     const perPerson = Number(ride.estimatedPerPersonCost || ride.pricePerSeat || 0);
+    const vehicleType = String(ride.vehicleType || "CAR").toUpperCase();
+    const peopleSharing =
+      vehicleType === "AUTO" ? 3 : ride.totalSeats > 1 ? ride.totalSeats : 2;
+    const distanceKm = ride.distanceKm || estimateRouteDistanceKm(ride.pickup || ride.origin, ride.destination);
+    const totalFare = Number(ride.estimatedCost || 0) || perPerson * peopleSharing;
+    const savingsInfo = calculateSharedRideSavings({
+      totalFare,
+      peopleSharing,
+      seatsBooked: seatsRequested,
+      pricePerSeat: perPerson
+    });
+    const ecoInfo = calculateCarbonAndFuelSavings({
+      distanceKm,
+      sharedPassengers: seatsRequested,
+      vehicleType,
+      peopleTravelling: peopleSharing
+    });
 
     const booking = {
       bookingId: `bkg-${crypto.randomUUID().slice(0, 8)}`,
@@ -72,11 +90,19 @@ exports.handler = async (event) => {
       origin: ride.pickup || ride.origin,
       destination: ride.destination,
       departureTime: ride.departureTime,
+      preferredPickupTime: (body.preferredPickupTime || "").trim(),
       pickupPoint: (body.pickupPoint || ride.pickup || ride.origin).trim(),
       passengerNote: (body.passengerNote || "").trim(),
+      vehicleType,
+      distanceKm,
       seatsRequested,
       seatsBooked: seatsRequested,
-      estimatedContribution: seatsRequested * perPerson,
+      totalFare: savingsInfo.totalFare,
+      peopleSharing: savingsInfo.peopleSharing,
+      perPersonShare: savingsInfo.perPersonShare,
+      estimatedContribution: savingsInfo.amountPaid,
+      estimatedSavingsInr: savingsInfo.moneySavedInr,
+      estimatedCo2SavedKg: ecoInfo.estimatedCo2SavedKg,
       status: "PENDING",
       createdAt: now,
       updatedAt: now

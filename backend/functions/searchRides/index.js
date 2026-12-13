@@ -32,7 +32,12 @@ exports.handler = async (event) => {
   try {
     const path = event?.path || event?.rawPath || "";
     if (path.endsWith("/locations")) {
-      return ok({ places: KIIT_PLACES, count: KIIT_PLACES.length });
+      const fareModel = await db.getFareModel();
+      return ok({ places: KIIT_PLACES, count: KIIT_PLACES.length, fareModel });
+    }
+    if (path.endsWith("/fare-model")) {
+      const fareModel = await db.getFareModel();
+      return ok({ fareModel });
     }
 
     const authUser = getAuthUser(event);
@@ -108,7 +113,8 @@ exports.handler = async (event) => {
         (query.pickup || query.origin || "").trim() ||
           (query.destination || "").trim() ||
           (query.departureDate || "").trim() ||
-          (query.departureTime || "").trim()
+          (query.departureTime || "").trim() ||
+          (query.desiredDepartureIso || "").trim()
       );
 
       const matches = [];
@@ -118,7 +124,12 @@ exports.handler = async (event) => {
         if (!hasCriteria) {
           if (ride.availableSeats >= seatsNeeded) {
             const dist = ride.distanceKm || estimateRouteDistanceKm(ride.pickup || ride.origin, ride.destination);
-            const eco = calculateCarbonAndFuelSavings({ distanceKm: dist, sharedPassengers: seatsNeeded });
+            const eco = calculateCarbonAndFuelSavings({
+              distanceKm: dist,
+              sharedPassengers: seatsNeeded,
+              vehicleType: ride.vehicleType || "CAR",
+              peopleTravelling: ride.totalSeats || Math.max(2, seatsNeeded + 1)
+            });
             matches.push(
               withMyBookingStatus({
                 ...sanitizeRideForPublic(ride),

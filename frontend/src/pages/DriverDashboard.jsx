@@ -7,18 +7,41 @@ import { authService } from "../services/authService";
 import { KIIT_LOCATIONS, formatDateTime } from "../assets/locations";
 import RideMap from "../components/RideMap";
 
+function defaultLiveDeparture() {
+  const d = new Date(Date.now() + 20 * 60 * 1000);
+  return {
+    date: d.toLocaleDateString("en-CA"),
+    time: `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
+  };
+}
+
 export default function DriverDashboard({ user }) {
   const [rides, setRides] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [trips, setTrips] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  const initialTiming = (() => {
+    if (user?.liveDepartureTime && !Number.isNaN(new Date(user.liveDepartureTime).getTime())) {
+      const d = new Date(user.liveDepartureTime);
+      return {
+        date: d.toLocaleDateString("en-CA"),
+        time: `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
+      };
+    }
+    return defaultLiveDeparture();
+  })();
+
+  const initialVehicleType = String(user?.vehicle?.type || "CAR").toUpperCase();
   const [liveForm, setLiveForm] = useState({
     currentLocation: user?.currentLocation || "KIIT Campus 15",
     headingTo: user?.headingTo === "Nearby / On Request" ? "" : user?.headingTo || "",
     waypoints: Array.isArray(user?.liveWaypoints) ? user.liveWaypoints.join(", ") : "",
-    availableSeats: user?.liveSeats || 3,
-    estimatedPerPersonCost: user?.livePerPersonCost ?? 60
+    vehicleType: initialVehicleType,
+    availableSeats: Math.min(initialVehicleType === "AUTO" ? 3 : 4, user?.liveSeats || 3),
+    estimatedPerPersonCost: user?.livePerPersonCost ?? 60,
+    departureDate: initialTiming.date,
+    departureTimeOnly: initialTiming.time
   });
   const [liveBusy, setLiveBusy] = useState(false);
   const [liveMessage, setLiveMessage] = useState(null);
@@ -44,18 +67,34 @@ export default function DriverDashboard({ user }) {
     loadDriverData();
   }, []);
 
+  function applyTimeOffset(minutesAhead) {
+    const d = new Date(Date.now() + minutesAhead * 60 * 1000);
+    setLiveForm((p) => ({
+      ...p,
+      departureDate: d.toLocaleDateString("en-CA"),
+      departureTimeOnly: `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
+    }));
+  }
+
   async function handleGoActive(e) {
     e.preventDefault();
     setLiveBusy(true);
     setLiveMessage(null);
     try {
+      const departureIso =
+        liveForm.departureDate && liveForm.departureTimeOnly
+          ? new Date(`${liveForm.departureDate}T${liveForm.departureTimeOnly}:00`).toISOString()
+          : new Date(Date.now() + 15 * 60 * 1000).toISOString();
+
       const res = await authService.updateDriverLocation({
         isActive: true,
         currentLocation: liveForm.currentLocation,
         headingTo: liveForm.headingTo,
         waypoints: liveForm.waypoints,
-        availableSeats: Number(liveForm.availableSeats),
-        estimatedPerPersonCost: Number(liveForm.estimatedPerPersonCost)
+        vehicleType: liveForm.vehicleType,
+        availableSeats: Math.min(liveForm.vehicleType === "AUTO" ? 3 : 4, Number(liveForm.availableSeats) || 1),
+        estimatedPerPersonCost: Number(liveForm.estimatedPerPersonCost),
+        departureTime: departureIso
       });
       setLiveMessage({ type: "success", text: res.message });
       await loadDriverData();
@@ -188,15 +227,45 @@ export default function DriverDashboard({ user }) {
               </div>
 
               <div className="form-group">
-                <label className="form-label" htmlFor="driver-live-seats">Available Seats</label>
+                <label className="form-label" htmlFor="driver-live-vtype">Vehicle Type</label>
+                <select
+                  id="driver-live-vtype"
+                  className="select"
+                  value={liveForm.vehicleType}
+                  onChange={(e) => {
+                    const nextType = e.target.value;
+                    setLiveForm((p) => ({
+                      ...p,
+                      vehicleType: nextType,
+                      availableSeats:
+                        nextType === "AUTO" ? Math.min(3, Number(p.availableSeats) || 3) : p.availableSeats
+                    }));
+                  }}
+                >
+                  <option value="CAR">Normal Car</option>
+                  <option value="EV">EV Vehicle ⚡</option>
+                  <option value="AUTO">Auto-Rickshaw (Max 3)</option>
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="driver-live-seats">
+                  Available Seats {liveForm.vehicleType === "AUTO" ? "(Max 3)" : "(Max 4)"}
+                </label>
                 <input
                   id="driver-live-seats"
                   type="number"
                   min={1}
-                  max={6}
+                  max={liveForm.vehicleType === "AUTO" ? 3 : 4}
                   className="input"
                   value={liveForm.availableSeats}
-                  onChange={(e) => setLiveForm((p) => ({ ...p, availableSeats: e.target.value }))}
+                  onChange={(e) => {
+                    const maxAllowed = liveForm.vehicleType === "AUTO" ? 3 : 4;
+                    setLiveForm((p) => ({
+                      ...p,
+                      availableSeats: Math.min(maxAllowed, Math.max(1, Number(e.target.value) || 1))
+                    }));
+                  }}
                 />
               </div>
 
@@ -210,6 +279,35 @@ export default function DriverDashboard({ user }) {
                   className="input"
                   value={liveForm.estimatedPerPersonCost}
                   onChange={(e) => setLiveForm((p) => ({ ...p, estimatedPerPersonCost: e.target.value }))}
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="driver-live-date">Departure Date</label>
+                <input
+                  id="driver-live-date"
+                  type="date"
+                  className="input"
+                  value={liveForm.departureDate}
+                  onChange={(e) => setLiveForm((p) => ({ ...p, departureDate: e.target.value }))}
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="driver-live-time">
+                  Departure Time
+                  <span style={{ marginLeft: "0.4rem", fontWeight: 600 }}>
+                    <button type="button" className="swap-btn" style={{ padding: "1px 5px", marginRight: "3px" }} onClick={() => applyTimeOffset(15)}>+15m</button>
+                    <button type="button" className="swap-btn" style={{ padding: "1px 5px", marginRight: "3px" }} onClick={() => applyTimeOffset(30)}>+30m</button>
+                    <button type="button" className="swap-btn" style={{ padding: "1px 5px" }} onClick={() => applyTimeOffset(60)}>+1h</button>
+                  </span>
+                </label>
+                <input
+                  id="driver-live-time"
+                  type="time"
+                  className="input"
+                  value={liveForm.departureTimeOnly}
+                  onChange={(e) => setLiveForm((p) => ({ ...p, departureTimeOnly: e.target.value }))}
                 />
               </div>
 

@@ -18,11 +18,11 @@ function authHeaders(user) {
   return { Authorization: `Bearer ${signLocalToken(user)}` };
 }
 
-test("Asymmetric RBAC blocks Student from Driver portal & actions, allows Driver both", async () => {
+test("Strict RBAC isolates Student and Driver portals (no cross-portal switching)", async () => {
   assert.equal(canAccessPortal("STUDENT", "STUDENT"), true);
   assert.equal(canAccessPortal("STUDENT", "DRIVER"), false);
   assert.equal(canAccessPortal("DRIVER", "DRIVER"), true);
-  assert.equal(canAccessPortal("DRIVER", "STUDENT"), true);
+  assert.equal(canAccessPortal("DRIVER", "STUDENT"), false);
 
   db.resetLocalStore();
   const student = await db.getUserById("stu-2205288");
@@ -153,6 +153,13 @@ test("End-to-end Driver + Student lifecycle, overbooking prevention, trips & saf
   const { trip } = JSON.parse(completeRes.body);
   assert.equal(trip.completionStatus, "COMPLETED");
   assert.ok(trip.estimatedCo2SavedKg > 0);
+  assert.equal(trip.fareEarnedInr, 75);
+  assert.equal(trip.totalPassengers, 1);
+  const paxAfterComplete = await db.getUserById(student1.userId);
+  assert.equal(paxAfterComplete.moneySavedInr, 75);
+  const drvAfterComplete = await db.getUserById(driver.userId);
+  assert.equal(drvAfterComplete.moneyEarnedInr, 75);
+  assert.equal(drvAfterComplete.passengersTransported, 1);
 
   // 8. Student submits a safety report
   const reportRes = await notifications({
@@ -323,6 +330,105 @@ test("Auth handler uses salted scrypt hashing, enforces KIIT RBAC, and Express s
     }).then((r) => r.json());
     assert.equal(active.count, 1);
     assert.equal(active.drivers[0].routeCoordinates.length, 4);
+
+    // Database directly seeds 2 drivers (4-student capacity each, no BIKE) and 10 students
+    db.resetLocalStore();
+    const allUsers = await db.listAllUsers();
+    const dbDrivers = allUsers.filter((u) => u.role === "DRIVER");
+    const dbStudents = allUsers.filter((u) => u.role === "STUDENT");
+    assert.equal(dbDrivers.length, 2);
+    assert.ok(dbDrivers.every((d) => Number(d.vehicle?.capacity || d.liveSeats) === 4));
+    assert.ok(dbDrivers.every((d) => d.vehicle?.type !== "BIKE"));
+    assert.equal(dbStudents.length, 10);
+    assert.ok(dbStudents.every((s) => s.email.endsWith("@kiit.ac.in")));
+
+    // Two-wheeler (BIKE) option is disallowed and defaults to CAR
+    const drvLoginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "2205101@kiit.ac.in", password: "Kiit@2026", portal: "DRIVER" })
+    });
+    assert.equal(drvLoginRes.status, 200);
+    const drvToken = (await drvLoginRes.json()).token;
+
+    // Driver cannot switch to Student portal
+    const drvSwitchRes = await fetch(`${baseUrl}/api/auth/switch-role`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${drvToken}`
+      },
+      body: JSON.stringify({ targetPortal: "STUDENT" })
+    });
+    assert.equal(drvSwitchRes.status, 403);
+
+    const noBikeRideRes = await fetch(`${baseUrl}/api/rides`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${drvToken}`
+      },
+      body: JSON.stringify({
+        pickup: "KIIT Campus 15 (School of CS)",
+        destination: "Patia Square",
+        departureTime: new Date(Date.now() + 7200000).toISOString(),
+        totalSeats: 4,
+        pricePerSeat: 30,
+        vehicleType: "BIKE"
+      })
+    });
+    assert.equal(noBikeRideRes.status, 201);
+    const noBikePayload = await noBikeRideRes.json();
+    assert.equal(noBikePayload.ride.vehicleType, "CAR");
+
+    // Auto-Rickshaw rides cannot exceed 3 seats
+    const badAutoRes = await fetch(`${baseUrl}/api/rides`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${drvToken}`
+      },
+      body: JSON.stringify({
+        pickup: "KIIT Campus 15 (School of CS)",
+        destination: "Patia Square",
+        departureTime: new Date(Date.now() + 7200000).toISOString(),
+        totalSeats: 4,
+        pricePerSeat: 30,
+        vehicleType: "AUTO"
+      })
+    });
+    assert.equal(badAutoRes.status, 400);
+
+    // EV vehicle ride creation is supported
+    const evRideRes = await fetch(`${baseUrl}/api/rides`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${drvToken}`
+      },
+      body: JSON.stringify({
+        pickup: "KIIT Campus 15 (School of CS)",
+        destination: "Patia Square",
+        departureTime: new Date(Date.now() + 7200000).toISOString(),
+        totalSeats: 4,
+        pricePerSeat: 50,
+        vehicleType: "EV"
+      })
+    });
+    assert.equal(evRideRes.status, 201);
+    const evRidePayload = await evRideRes.json();
+    assert.equal(evRidePayload.ride.vehicleType, "EV");
+    assert.equal(evRidePayload.ride.distanceKm, 2);
+    assert.equal(evRidePayload.ride.estimatedTimeMin, 11);
+
+    // Fare model stored in DB and served via /api/fare-model
+    const fareRes = await fetch(`${baseUrl}/api/fare-model`);
+    assert.equal(fareRes.status, 200);
+    const farePayload = await fareRes.json();
+    assert.equal(farePayload.fareModel.assumptions.baseChargeInr, 50);
+    assert.equal(farePayload.fareModel.routeFares.length, 12);
+    assert.equal(farePayload.fareModel.tripCostModel.totalTripCostInr, 300);
+    assert.equal(farePayload.fareModel.marketReferences.length, 6);
   } finally {
     server.close();
   }

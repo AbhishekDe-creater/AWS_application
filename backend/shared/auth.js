@@ -16,17 +16,12 @@ function normalizeRole(role) {
 }
 
 /**
- * Asymmetric RBAC check:
- * - STUDENT can ONLY access STUDENT features (cannot switch to or access DRIVER).
- * - DRIVER (with verified profile) can access DRIVER features AND switch to STUDENT view.
+ * Strict Role-Based Access Control (RBAC):
+ * - STUDENT can ONLY access STUDENT portal.
+ * - DRIVER can ONLY access DRIVER portal.
  */
 function canAccessPortal(userRole, targetPortal) {
-  const role = normalizeRole(userRole);
-  const portal = normalizeRole(targetPortal);
-  if (portal === "DRIVER") {
-    return role === "DRIVER";
-  }
-  return role === "STUDENT" || role === "DRIVER";
+  return normalizeRole(userRole) === normalizeRole(targetPortal);
 }
 
 function base64UrlEncode(obj) {

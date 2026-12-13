@@ -74,8 +74,8 @@
       "Master Canteen"
     ],
     "departureTime": "2026-12-14T08:30:00.000Z",
-    "totalSeats": 3,
-    "availableSeats": 2,
+    "totalSeats": 4,
+    "availableSeats": 4,
     "pricePerSeat": 90,
     "vehicleType": "CAR",
     "vehicleDetails": "Hyundai i20 (White) • OD-02-BZ-4821",

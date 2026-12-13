@@ -26,13 +26,47 @@
     "vehicle": {
       "type": "CAR",
       "model": "Hyundai i20 (White)",
-      "plateNumber": "OD-02-BZ-4821"
+      "plateNumber": "OD-02-BZ-4821",
+      "capacity": 4
     },
+    "role": "DRIVER",
     "rating": 4.9,
     "ridesOffered": 14,
     "ridesTaken": 3,
     "co2SavedKg": 42.5,
     "moneySavedInr": 2150,
     "createdAt": "2026-08-01T08:00:00.000Z"
+  },
+  "SeedRecords": {
+    "Drivers": [
+      {
+        "userId": "drv-2205101",
+        "fullName": "Aarav Mohanty",
+        "email": "2205101@kiit.ac.in",
+        "role": "DRIVER",
+        "capacity": 4,
+        "vehicle": { "type": "CAR", "model": "Hyundai i20 (White)", "plateNumber": "OD-02-KS-4421", "capacity": 4 }
+      },
+      {
+        "userId": "drv-2305412",
+        "fullName": "Rohan Das",
+        "email": "2305412@kiit.ac.in",
+        "role": "DRIVER",
+        "capacity": 4,
+        "vehicle": { "type": "CAR", "model": "Maruti Swift Dzire (Silver)", "plateNumber": "OD-02-CK-1904", "capacity": 4 }
+      }
+    ],
+    "Students": [
+      { "userId": "stu-2205288", "fullName": "Sneha Patnaik", "email": "2205288@kiit.ac.in", "role": "STUDENT", "hostel": "QC-3 Hostel" },
+      { "userId": "stu-2205102", "fullName": "Ananya Panda", "email": "2205102@kiit.ac.in", "role": "STUDENT", "hostel": "QC-2 Hostel" },
+      { "userId": "stu-2205103", "fullName": "Sourav Sahoo", "email": "2205103@kiit.ac.in", "role": "STUDENT", "hostel": "KP-6 Hostel" },
+      { "userId": "stu-2205104", "fullName": "Priya Mishra", "email": "2205104@kiit.ac.in", "role": "STUDENT", "hostel": "QC-5 Hostel" },
+      { "userId": "stu-2205105", "fullName": "Debashish Nayak", "email": "2205105@kiit.ac.in", "role": "STUDENT", "hostel": "KP-8 Hostel" },
+      { "userId": "stu-2205106", "fullName": "Riya Behera", "email": "2205106@kiit.ac.in", "role": "STUDENT", "hostel": "QC-4 Hostel" },
+      { "userId": "stu-2205107", "fullName": "Subham Kar", "email": "2205107@kiit.ac.in", "role": "STUDENT", "hostel": "KP-10 Hostel" },
+      { "userId": "stu-2205108", "fullName": "Ishita Sengupta", "email": "2205108@kiit.ac.in", "role": "STUDENT", "hostel": "QC-1 Hostel" },
+      { "userId": "stu-2205109", "fullName": "Prateek Tripathy", "email": "2205109@kiit.ac.in", "role": "STUDENT", "hostel": "KP-12 Hostel" },
+      { "userId": "stu-2205110", "fullName": "Aditi Mohapatra", "email": "2205110@kiit.ac.in", "role": "STUDENT", "hostel": "QC-6 Hostel" }
+    ]
   }
 }

@@ -29,6 +29,12 @@ export const rideService = {
     if (destination.trim()) params.set("destination", destination.trim());
     if (departureDate) params.set("departureDate", departureDate);
     if (preferredTime) params.set("preferredTime", preferredTime);
+    if (departureDate && preferredTime) {
+      const parsed = new Date(`${departureDate}T${preferredTime}:00`);
+      if (!Number.isNaN(parsed.getTime())) {
+        params.set("desiredDepartureIso", parsed.toISOString());
+      }
+    }
     if (flexibleMinutes) params.set("flexibleMinutes", String(flexibleMinutes));
     if (seats) params.set("seats", String(seats));
     if (vehicleType && vehicleType !== "ALL") params.set("vehicleType", vehicleType);

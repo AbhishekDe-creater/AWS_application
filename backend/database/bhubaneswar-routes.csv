@@ -1,0 +1,40 @@
+﻿origin,destination,distance_km_approx,off_peak_min,off_peak_max,peak_min,peak_max,category,estimate_status
+"KIIT University, Patia, Bhubaneswar",KIIT Square,1,5,15,8,12,Campus,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Patia Square,2,6,16,10,15,Campus,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Infocity Square,3,10,20,12,18,Campus,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Shikhar Chandi Temple,5,15,25,20,25,Temple,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Chandrasekharpur,6,15,25,20,25,Neighbourhood,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Rail Vihar,7,18,28,22,30,Neighbourhood,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Jaydev Vihar,8,18,28,25,35,Neighbourhood,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Ekamra Kanan,9,22,32,28,38,Park,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Kalinga Stadium,10,23,33,30,40,Sports,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Regional Science Centre,11,25,35,35,45,Attraction,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Pathani Samanta Planetarium,11,25,35,35,45,Attraction,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Saheed Nagar,11,25,35,35,45,Neighbourhood,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",BMC Bhawani Mall,12,27,37,35,45,Shopping,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Biju Patnaik Park,12,27,37,35,45,Park,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Esplanade One Mall,14,30,40,40,50,Shopping,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",DN Regalia Mall,19,40,50,50,65,Shopping,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Nandankanan Zoological Park,15,30,40,40,50,Attraction,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Bhubaneswar Railway Station,13,25,35,35,45,Transport,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Biju Patnaik International Airport,14,30,40,40,55,Transport,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Ram Mandir,13,27,37,35,45,Temple,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Master Canteen,13,25,35,35,45,Transport,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Baramunda Bus Terminal,17,32,42,40,50,Transport,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Udayagiri and Khandagiri Caves,14,30,40,40,50,Heritage,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Odisha State Museum,15,30,40,40,50,Museum,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Kala Bhoomi,15,30,40,40,50,Museum,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Lingaraj Temple,16,35,45,45,60,Temple,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Mukteswar Temple,16,35,45,45,60,Temple,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Rajarani Temple,16,35,45,45,60,Temple,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Parasurameswara Temple,16,35,45,45,60,Temple,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Bindusagar Lake,16,35,45,45,60,Lake,approximate_fallback
+"KIIT University, Patia, Bhubaneswar","Chausath Yogini Temple, Hirapur",25,45,60,55,70,Temple,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Dhauli Shanti Stupa,23,42,57,50,65,Heritage,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Cuttack,30,55,70,60,80,Outstation,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Pipili,25,40,55,50,60,Outstation,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Puri Beach,62,100,115,110,140,Outstation,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Konark Sun Temple,65,110,125,120,150,Outstation,approximate_fallback
+"KIIT University, Patia, Bhubaneswar","Chilika Lake, Satapada",100,165,185,180,210,Outstation,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Anshupa Lake,70,120,135,130,160,Outstation,approximate_fallback
+"KIIT University, Patia, Bhubaneswar",Gopalpur Beach,180,255,275,270,310,Outstation,approximate_fallback

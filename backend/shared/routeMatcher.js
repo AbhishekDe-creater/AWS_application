@@ -29,6 +29,7 @@ const LOCATION_ALIASES = {
   "infocity square": "infocity square",
   "nandankanan": "nandankanan",
   "jaydev vihar": "jaydev vihar",
+  "jaydev bihar": "jaydev vihar",
   "vani vihar": "vani vihar",
   "rasulgarh": "rasulgarh",
   "esplanade": "esplanade one mall",
@@ -150,10 +151,10 @@ function scoreRideMatch(ride, query = {}) {
     };
   }
 
-  // Pickup can match start or any intermediate stop before the final destination
+  // Pickup MUST strictly match the ride's start location or an intermediate stop before the final destination
   const pickupMaxIdx = stops.length > 1 && destQuery ? stops.length - 2 : stops.length - 1;
   const pickupEval = findBestStopMatch(pickupQuery, stops, {
-    allowZoneCluster: true,
+    allowZoneCluster: false,
     minIndex: 0,
     maxIndex: pickupMaxIdx
   });
@@ -191,11 +192,14 @@ function scoreRideMatch(ride, query = {}) {
   const destinationScore = Math.round(destEval.ratio * 40);
   const pickupScore = Math.round(pickupEval.ratio * 30);
 
-  // Departure Time Compatibility: 30 pts
+  // Departure Time Compatibility: 30 pts (strict date & time-window enforcement when provided)
   let timeScore = 24;
   let timeDiffMinutes = null;
+  let timeMismatch = false;
 
-  const hasDateOnly = Boolean(query.departureDate && !query.preferredTime && !query.departureTime);
+  const hasDateOnly = Boolean(
+    query.departureDate && !query.preferredTime && !query.departureTime && !query.desiredDepartureIso
+  );
   if (hasDateOnly) {
     const rideDateLocal = new Date(ride.departureTime).toLocaleDateString("en-CA");
     const rideDateUtc = String(ride.departureTime).slice(0, 10);
@@ -203,9 +207,10 @@ function scoreRideMatch(ride, query = {}) {
       timeScore = 26;
     } else {
       timeScore = 0;
+      timeMismatch = true;
     }
   } else {
-    let desiredIso = query.departureTime || "";
+    let desiredIso = query.desiredDepartureIso || query.departureTime || "";
     if (!desiredIso && query.departureDate) {
       desiredIso = `${query.departureDate}T${query.preferredTime}:00`;
     } else if (!desiredIso && query.preferredTime) {
@@ -222,6 +227,7 @@ function scoreRideMatch(ride, query = {}) {
 
         if (timeDiffMinutes > flexMinutes && query.strictWindow !== "false") {
           timeScore = 0;
+          timeMismatch = true;
         } else if (timeDiffMinutes <= 15) {
           timeScore = 30;
         } else if (timeDiffMinutes <= 30) {
@@ -237,6 +243,14 @@ function scoreRideMatch(ride, query = {}) {
     }
   }
 
+  if (timeMismatch) {
+    return {
+      matched: false,
+      matchScore: 0,
+      reason: "Departure date or time is outside your selected schedule window"
+    };
+  }
+
   const matchScore = Math.min(100, destinationScore + pickupScore + timeScore);
   const { badge, tier } = getMatchTier(matchScore);
 
@@ -244,7 +258,12 @@ function scoreRideMatch(ride, query = {}) {
   const matched = matchScore >= minThreshold;
 
   const distanceKm = estimateRouteDistanceKm(ride.pickup || ride.origin, ride.destination);
-  const eco = calculateCarbonAndFuelSavings({ distanceKm, sharedPassengers: seatsRequired });
+  const eco = calculateCarbonAndFuelSavings({
+    distanceKm,
+    sharedPassengers: seatsRequired,
+    vehicleType: ride.vehicleType || "CAR",
+    peopleTravelling: ride.totalSeats || Math.max(2, seatsRequired + 1)
+  });
 
   return {
     matched,

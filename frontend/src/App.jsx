@@ -8,7 +8,6 @@ import Register from "./pages/Register";
 import StudentHome from "./pages/StudentHome";
 import FindRide from "./pages/FindRide";
 import MyBookings from "./pages/MyBookings";
-import TermBreakBoard from "./pages/TermBreakBoard";
 import DriverDashboard from "./pages/DriverDashboard";
 import OfferRide from "./pages/OfferRide";
 import ManageRides from "./pages/ManageRides";
@@ -17,15 +16,17 @@ import DriverHistory from "./pages/DriverHistory";
 import Profile from "./pages/Profile";
 import { getStoredUser } from "./services/authService";
 
-function RequireAuth({ user, children }) {
+/**
+ * Strict RBAC Route Guards:
+ * - Students can ONLY access Student routes.
+ * - Drivers can ONLY access Driver routes.
+ */
+function RequireStudent({ user, children }) {
   if (!user) return <Navigate to="/login" replace />;
+  if (user.role === "DRIVER") return <Navigate to="/driver" replace />;
   return children;
 }
 
-/**
- * Strict RBAC Route Guard:
- * Students can NEVER access Driver routes.
- */
 function RequireDriver({ user, children }) {
   if (!user) return <Navigate to="/login" replace />;
   if (user.role !== "DRIVER") return <Navigate to="/student" replace />;
@@ -53,45 +54,37 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
 
-            {/* Student / Passenger Portal */}
+            {/* Student / Passenger Portal (Strictly Blocked for Drivers) */}
             <Route
               path="/student"
               element={
-                <RequireAuth user={user}>
+                <RequireStudent user={user}>
                   <StudentHome user={user} />
-                </RequireAuth>
+                </RequireStudent>
               }
             />
             <Route
               path="/student/find-ride"
               element={
-                <RequireAuth user={user}>
+                <RequireStudent user={user}>
                   <FindRide user={user} />
-                </RequireAuth>
+                </RequireStudent>
               }
             />
             <Route
               path="/student/bookings"
               element={
-                <RequireAuth user={user}>
+                <RequireStudent user={user}>
                   <MyBookings user={user} />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/student/travel-board"
-              element={
-                <RequireAuth user={user}>
-                  <TermBreakBoard user={user} />
-                </RequireAuth>
+                </RequireStudent>
               }
             />
             <Route
               path="/student/profile"
               element={
-                <RequireAuth user={user}>
+                <RequireStudent user={user}>
                   <Profile user={user} />
-                </RequireAuth>
+                </RequireStudent>
               }
             />
 
@@ -149,7 +142,12 @@ export default function App() {
             <Route path="/find-ride" element={<Navigate to="/student/find-ride" replace />} />
             <Route path="/offer-ride" element={<Navigate to="/driver/create-ride" replace />} />
             <Route path="/my-bookings" element={<Navigate to="/student/bookings" replace />} />
-            <Route path="/profile" element={<Navigate to="/student/profile" replace />} />
+            <Route
+              path="/profile"
+              element={
+                <Navigate to={user?.role === "DRIVER" ? "/driver/profile" : "/student/profile"} replace />
+              }
+            />
           </Routes>
         </main>
         <Footer />

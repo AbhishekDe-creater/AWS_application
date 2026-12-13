@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
+const { buildInitialFareModelRecords, findRouteFareEstimate } = require("./fareModel");
 
 const TABLE_NAMES = {
   USERS: process.env.USERS_TABLE || "KIIT_ShareRide_Users",
@@ -8,7 +9,8 @@ const TABLE_NAMES = {
   BOOKINGS: process.env.BOOKINGS_TABLE || "KIIT_ShareRide_Bookings",
   REPORTS: process.env.REPORTS_TABLE || "KIIT_ShareRide_Reports",
   TRIPS: process.env.TRIPS_TABLE || "KIIT_ShareRide_Trips",
-  NOTIFICATIONS: process.env.NOTIFICATIONS_TABLE || "KIIT_ShareRide_Notifications"
+  NOTIFICATIONS: process.env.NOTIFICATIONS_TABLE || "KIIT_ShareRide_Notifications",
+  FARE_MODEL: process.env.FARE_MODEL_TABLE || "KIIT_ShareRide_FareModel"
 };
 
 const LOCAL_DB_FILE = path.join(__dirname, "..", ".local-db.json");
@@ -91,10 +93,13 @@ function buildInitialLocalState() {
           type: "CAR",
           model: "Hyundai i20 (White)",
           plateNumber: "OD-02-BZ-4821",
+          capacity: 4,
           verifiedVehicle: true
         },
         ridesOffered: 0,
         ridesTaken: 0,
+        passengersTransported: 0,
+        moneyEarnedInr: 0,
         co2SavedKg: 0,
         moneySavedInr: 0,
         createdAt: "2026-08-01T08:00:00.000Z"
@@ -118,16 +123,217 @@ function buildInitialLocalState() {
         hostel: "KP-12",
         phone: "+919861223344",
         vehicle: {
-          type: "BIKE",
-          model: "Royal Enfield Hunter 350",
-          plateNumber: "OD-02-CK-1904",
+          type: "EV",
+          model: "Tata Nexon EV (Green)",
+          plateNumber: "OD-02-AB-7643",
+          capacity: 4,
           verifiedVehicle: true
         },
         ridesOffered: 0,
         ridesTaken: 0,
+        passengersTransported: 0,
+        moneyEarnedInr: 0,
         co2SavedKg: 0,
         moneySavedInr: 0,
         createdAt: "2026-09-02T09:15:00.000Z"
+      }
+    ],
+    [
+      "stu-2205102",
+      {
+        userId: "stu-2205102",
+        name: "Ananya Sen",
+        fullName: "Ananya Sen",
+        email: "2205102@kiit.ac.in",
+        passwordHash: hashPassword("Kiit@2026"),
+        role: "STUDENT",
+        verified: true,
+        rollNumber: "2205102",
+        department: "School of Computer Engineering (CSE)",
+        hostel: "QC-2",
+        phone: "+919861001102",
+        vehicle: null,
+        ridesOffered: 0,
+        ridesTaken: 2,
+        co2SavedKg: 5.4,
+        moneySavedInr: 260,
+        createdAt: "2026-08-16T09:00:00.000Z"
+      }
+    ],
+    [
+      "stu-2205103",
+      {
+        userId: "stu-2205103",
+        name: "Debashish Panda",
+        fullName: "Debashish Panda",
+        email: "2205103@kiit.ac.in",
+        passwordHash: hashPassword("Kiit@2026"),
+        role: "STUDENT",
+        verified: true,
+        rollNumber: "2205103",
+        department: "School of Electronics Engineering (ECE)",
+        hostel: "KP-7",
+        phone: "+919861001103",
+        vehicle: null,
+        ridesOffered: 0,
+        ridesTaken: 1,
+        co2SavedKg: 3.1,
+        moneySavedInr: 140,
+        createdAt: "2026-08-17T09:00:00.000Z"
+      }
+    ],
+    [
+      "stu-2205104",
+      {
+        userId: "stu-2205104",
+        name: "Ishita Roy",
+        fullName: "Ishita Roy",
+        email: "2205104@kiit.ac.in",
+        passwordHash: hashPassword("Kiit@2026"),
+        role: "STUDENT",
+        verified: true,
+        rollNumber: "2205104",
+        department: "School of Computer Engineering (CSE)",
+        hostel: "QC-4",
+        phone: "+919861001104",
+        vehicle: null,
+        ridesOffered: 0,
+        ridesTaken: 3,
+        co2SavedKg: 8.6,
+        moneySavedInr: 390,
+        createdAt: "2026-08-18T09:00:00.000Z"
+      }
+    ],
+    [
+      "stu-2205105",
+      {
+        userId: "stu-2205105",
+        name: "Karanveer Nayak",
+        fullName: "Karanveer Nayak",
+        email: "2205105@kiit.ac.in",
+        passwordHash: hashPassword("Kiit@2026"),
+        role: "STUDENT",
+        verified: true,
+        rollNumber: "2205105",
+        department: "School of Information Technology (IT)",
+        hostel: "KP-12",
+        phone: "+919861001105",
+        vehicle: null,
+        ridesOffered: 0,
+        ridesTaken: 2,
+        co2SavedKg: 6.2,
+        moneySavedInr: 280,
+        createdAt: "2026-08-19T09:00:00.000Z"
+      }
+    ],
+    [
+      "stu-2205106",
+      {
+        userId: "stu-2205106",
+        name: "Meera Tripathy",
+        fullName: "Meera Tripathy",
+        email: "2205106@kiit.ac.in",
+        passwordHash: hashPassword("Kiit@2026"),
+        role: "STUDENT",
+        verified: true,
+        rollNumber: "2205106",
+        department: "School of Biotechnology",
+        hostel: "QC-1",
+        phone: "+919861001106",
+        vehicle: null,
+        ridesOffered: 0,
+        ridesTaken: 1,
+        co2SavedKg: 2.8,
+        moneySavedInr: 120,
+        createdAt: "2026-08-20T09:00:00.000Z"
+      }
+    ],
+    [
+      "stu-2205107",
+      {
+        userId: "stu-2205107",
+        name: "Nikhil Sahoo",
+        fullName: "Nikhil Sahoo",
+        email: "2205107@kiit.ac.in",
+        passwordHash: hashPassword("Kiit@2026"),
+        role: "STUDENT",
+        verified: true,
+        rollNumber: "2205107",
+        department: "School of Electrical Engineering (EEE)",
+        hostel: "KP-5",
+        phone: "+919861001107",
+        vehicle: null,
+        ridesOffered: 0,
+        ridesTaken: 4,
+        co2SavedKg: 11.4,
+        moneySavedInr: 510,
+        createdAt: "2026-08-21T09:00:00.000Z"
+      }
+    ],
+    [
+      "stu-2205108",
+      {
+        userId: "stu-2205108",
+        name: "Pooja Swain",
+        fullName: "Pooja Swain",
+        email: "2205108@kiit.ac.in",
+        passwordHash: hashPassword("Kiit@2026"),
+        role: "STUDENT",
+        verified: true,
+        rollNumber: "2205108",
+        department: "School of Civil Engineering",
+        hostel: "QC-3",
+        phone: "+919861001108",
+        vehicle: null,
+        ridesOffered: 0,
+        ridesTaken: 2,
+        co2SavedKg: 4.9,
+        moneySavedInr: 220,
+        createdAt: "2026-08-22T09:00:00.000Z"
+      }
+    ],
+    [
+      "stu-2205109",
+      {
+        userId: "stu-2205109",
+        name: "Ritik Agarwal",
+        fullName: "Ritik Agarwal",
+        email: "2205109@kiit.ac.in",
+        passwordHash: hashPassword("Kiit@2026"),
+        role: "STUDENT",
+        verified: true,
+        rollNumber: "2205109",
+        department: "School of Mechanical Engineering",
+        hostel: "KP-6",
+        phone: "+919861001109",
+        vehicle: null,
+        ridesOffered: 0,
+        ridesTaken: 1,
+        co2SavedKg: 3.4,
+        moneySavedInr: 150,
+        createdAt: "2026-08-23T09:00:00.000Z"
+      }
+    ],
+    [
+      "stu-2205110",
+      {
+        userId: "stu-2205110",
+        name: "Shreya Rout",
+        fullName: "Shreya Rout",
+        email: "2205110@kiit.ac.in",
+        passwordHash: hashPassword("Kiit@2026"),
+        role: "STUDENT",
+        verified: true,
+        rollNumber: "2205110",
+        department: "School of Computer Engineering (CSE)",
+        hostel: "QC-4",
+        phone: "+919861001110",
+        vehicle: null,
+        ridesOffered: 0,
+        ridesTaken: 3,
+        co2SavedKg: 7.8,
+        moneySavedInr: 360,
+        createdAt: "2026-08-24T09:00:00.000Z"
       }
     ]
   ]);
@@ -139,7 +345,8 @@ function buildInitialLocalState() {
     reports: new Map(),
     trips: new Map(),
     notifications: new Map(),
-    pendingCodes: new Map()
+    pendingCodes: new Map(),
+    fareModel: new Map(buildInitialFareModelRecords())
   };
 }
 
@@ -154,7 +361,12 @@ function loadLocalStore() {
         reports: new Map(parsed.reports || []),
         trips: new Map(parsed.trips || []),
         notifications: new Map(parsed.notifications || []),
-        pendingCodes: new Map(parsed.pendingCodes || [])
+        pendingCodes: new Map(parsed.pendingCodes || []),
+        fareModel: new Map(
+          Array.isArray(parsed.fareModel) && parsed.fareModel.length > 0
+            ? parsed.fareModel
+            : buildInitialFareModelRecords()
+        )
       };
     } catch {
       // Fallback to fresh store if snapshot corrupted
@@ -175,7 +387,8 @@ function persistLocalStore() {
       reports: Array.from(localStore.reports.entries()),
       trips: Array.from(localStore.trips.entries()),
       notifications: Array.from(localStore.notifications.entries()),
-      pendingCodes: Array.from(localStore.pendingCodes.entries())
+      pendingCodes: Array.from(localStore.pendingCodes.entries()),
+      fareModel: Array.from((localStore.fareModel || new Map(buildInitialFareModelRecords())).entries())
     };
     fs.writeFileSync(LOCAL_DB_FILE, JSON.stringify(serialized, null, 2), "utf8");
   } catch {
@@ -265,6 +478,15 @@ const db = {
     return Array.from(localStore.users.values()).filter(
       (u) => u.role === "DRIVER" && u.isActive === true && u.currentLocation
     );
+  },
+
+  async listAllUsers() {
+    if (isAwsMode()) {
+      const { ScanCommand } = require("@aws-sdk/lib-dynamodb");
+      const res = await getAwsDocClient().send(new ScanCommand({ TableName: TABLE_NAMES.USERS }));
+      return res.Items || [];
+    }
+    return Array.from(localStore.users.values());
   },
 
   setPendingCode(email, type, code) {
@@ -748,6 +970,63 @@ const db = {
     }
     persistLocalStore();
     return true;
+  },
+
+  // ---------------- FARE MODEL & REFERENCE DATA ----------------
+  async getFareModel() {
+    if (isAwsMode()) {
+      const { ScanCommand } = require("@aws-sdk/lib-dynamodb");
+      const res = await getAwsDocClient().send(new ScanCommand({ TableName: TABLE_NAMES.FARE_MODEL }));
+      const items = res.Items || [];
+      if (items.length > 0) {
+        const assumptions = items.find((i) => i.recordType === "ASSUMPTIONS") || null;
+        const tripCostModel = items.find((i) => i.recordType === "TRIP_COST_MODEL") || null;
+        const marketRefRow = items.find((i) => i.recordType === "MARKET_REFERENCES") || null;
+        const routeFares = items.filter((i) => i.recordType === "ROUTE_FARE");
+        return {
+          assumptions,
+          routeFares,
+          tripCostModel,
+          marketReferences: marketRefRow?.items || []
+        };
+      }
+    }
+
+    const entries = Array.from((localStore.fareModel || new Map(buildInitialFareModelRecords())).values());
+    const assumptions = entries.find((i) => i.recordType === "ASSUMPTIONS") || null;
+    const tripCostModel = entries.find((i) => i.recordType === "TRIP_COST_MODEL") || null;
+    const marketRefRow = entries.find((i) => i.recordType === "MARKET_REFERENCES") || null;
+    const routeFares = entries.filter((i) => i.recordType === "ROUTE_FARE");
+    return {
+      assumptions,
+      routeFares,
+      tripCostModel,
+      marketReferences: marketRefRow?.items || []
+    };
+  },
+
+  async listRouteFares() {
+    const model = await db.getFareModel();
+    return model.routeFares || [];
+  },
+
+  async getRouteFareEstimate(destination) {
+    const routeFares = await db.listRouteFares();
+    return findRouteFareEstimate(destination, routeFares);
+  },
+
+  async putFareModelRecord(record) {
+    if (isAwsMode()) {
+      const { PutCommand } = require("@aws-sdk/lib-dynamodb");
+      await getAwsDocClient().send(new PutCommand({ TableName: TABLE_NAMES.FARE_MODEL, Item: record }));
+      return record;
+    }
+    if (!localStore.fareModel) {
+      localStore.fareModel = new Map(buildInitialFareModelRecords());
+    }
+    localStore.fareModel.set(record.recordKey || record.recordType, { ...record });
+    persistLocalStore();
+    return record;
   }
 };
 

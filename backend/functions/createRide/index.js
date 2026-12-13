@@ -1,7 +1,12 @@
 const crypto = require("crypto");
 const db = require("../../shared/db");
 const { getAuthUser } = require("../../shared/auth");
-const { estimateRouteDistanceKm, calculatePerPersonContribution } = require("../../shared/calculators");
+const {
+  estimateRouteDistanceKm,
+  estimateRouteDurationMin,
+  calculatePerPersonContribution,
+  computeWorkbookFare
+} = require("../../shared/calculators");
 const { getRideRouteCoordinates } = require("../../shared/locations");
 const { created, badRequest, unauthorized, forbidden, serverError, parseBody } = require("../../shared/response");
 
@@ -57,9 +62,15 @@ exports.handler = async (event) => {
         ? Number(body.estimatedPerPersonCost)
         : calculatePerPersonContribution(estimatedCost, totalSeats);
 
-    const vehicleType = ["CAR", "BIKE", "CAB_SPLIT"].includes(body.vehicleType)
-      ? body.vehicleType
-      : profile?.vehicle?.type || "CAR";
+    const vehicleType = ["CAR", "EV", "AUTO", "CAB_SPLIT"].includes(String(body.vehicleType || "").toUpperCase())
+      ? String(body.vehicleType).toUpperCase()
+      : profile?.vehicle?.type && profile.vehicle.type !== "BIKE"
+      ? profile.vehicle.type
+      : "CAR";
+
+    if (vehicleType === "AUTO" && totalSeats > 3) {
+      return badRequest("Auto-Rickshaw rides can offer at most 3 seats.");
+    }
 
     const vehicleDetails =
       (body.vehicleDetails || "").trim() ||
@@ -70,6 +81,12 @@ exports.handler = async (event) => {
     const now = new Date().toISOString();
     const rideId = `ride-${crypto.randomUUID().slice(0, 8)}`;
     const distanceKm = estimateRouteDistanceKm(pickup, destination);
+    const estimatedTimeMin = estimateRouteDurationMin(pickup, destination);
+    const workbookCalc = computeWorkbookFare({
+      distanceKm,
+      durationMin: estimatedTimeMin,
+      passengersSharing: totalSeats
+    });
 
     const ride = {
       rideId,
@@ -92,6 +109,8 @@ exports.handler = async (event) => {
       vehicleDetails,
       notes: (body.notes || body.instructions || "").trim(),
       distanceKm,
+      estimatedTimeMin,
+      evEnergyKwh: workbookCalc.evEnergyKwh,
       routeCoordinates: getRideRouteCoordinates({ pickup, waypoints, destination }),
       status: "OPEN",
       createdAt: now,

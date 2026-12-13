@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { PlusCircle, ArrowUpDown } from "lucide-react";
-import { KIIT_LOCATIONS, estimateDistanceKm } from "../assets/locations";
+import { PlusCircle, ArrowUpDown, Plus, X } from "lucide-react";
+import { KIIT_LOCATIONS, estimateRouteSummary } from "../assets/locations";
 import { rideService } from "../services/rideService";
 import RideMap from "../components/RideMap";
 
@@ -12,11 +12,11 @@ export default function OfferRide({ user }) {
   const [form, setForm] = useState({
     pickup: "KIIT Campus 15",
     destination: "Bhubaneswar Airport",
-    waypoints: "Patia Square, Jaydev Vihar",
+    waypoints: ["Patia Square", "Jaydev Vihar"],
     departureDate: defaultDate,
     departureTimeOnly: "09:00",
-    totalSeats: 3,
-    estimatedCost: 300,
+    totalSeats: 4,
+    estimatedCost: 301,
     estimatedPerPersonCost: "",
     vehicleType: user?.vehicle?.type || "CAR",
     vehicleDetails: user?.vehicle?.model
@@ -24,17 +24,48 @@ export default function OfferRide({ user }) {
       : "",
     notes: ""
   });
+  const [newWaypoint, setNewWaypoint] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   function updateField(field, value) {
-    setForm((prev) => ({ ...prev, [field]: value }));
+    setForm((prev) => {
+      if (field === "vehicleType") {
+        const nextType = String(value || "CAR").toUpperCase();
+        const cappedSeats = nextType === "AUTO" ? Math.min(3, Number(prev.totalSeats) || 3) : prev.totalSeats;
+        return { ...prev, vehicleType: nextType, totalSeats: cappedSeats };
+      }
+      if (field === "totalSeats") {
+        const maxAllowed = prev.vehicleType === "AUTO" ? 3 : 4;
+        const parsed = Math.min(maxAllowed, Math.max(1, Number(value) || 1));
+        return { ...prev, totalSeats: parsed };
+      }
+      return { ...prev, [field]: value };
+    });
   }
 
-  const autoPerPerson = Math.round(
+  function handleAddWaypoint() {
+    const clean = newWaypoint.trim();
+    if (!clean) return;
+    setForm((prev) => ({
+      ...prev,
+      waypoints: prev.waypoints.includes(clean) ? prev.waypoints : [...prev.waypoints, clean]
+    }));
+    setNewWaypoint("");
+  }
+
+  function handleRemoveWaypoint(idx) {
+    setForm((prev) => ({
+      ...prev,
+      waypoints: prev.waypoints.filter((_, i) => i !== idx)
+    }));
+  }
+
+  const routeSummary = estimateRouteSummary(form.pickup, form.destination, form.totalSeats);
+  const autoPerPerson = Math.ceil(
     Math.max(0, Number(form.estimatedCost || 0)) / Math.max(1, Number(form.totalSeats || 1))
   );
-  const estDistKm = estimateDistanceKm(form.pickup, form.destination);
+  const estDistKm = routeSummary.distanceKm;
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -70,29 +101,43 @@ export default function OfferRide({ user }) {
         <div className="page-header">
           <div>
             <h1>Create a Ride</h1>
-            <p>Publish your trip with live route mapping so verified KIIT students can request seats</p>
+            <p>Set your start location, intermediate stops, final destination & timing so matching students can book</p>
           </div>
           <span className="badge badge-green">Est. Route Distance: ~{estDistKm} km</span>
         </div>
 
-        <div className="planner-layout">
+        <div className="create-ride-layout">
           <div className="card">
             {error && <div className="alert alert-error">{error}</div>}
 
             <form onSubmit={handleSubmit} className="form-grid">
-              <div className="form-group">
-                <label className="form-label" htmlFor="create-pickup">Pickup Location</label>
-                <input
-                  id="create-pickup"
-                  list="driver-locations"
-                  required
-                  className="input"
-                  value={form.pickup}
-                  onChange={(e) => updateField("pickup", e.target.value)}
-                />
+              <div className="form-grid form-grid-2">
+                <div className="form-group">
+                  <label className="form-label" htmlFor="create-pickup">Start Location</label>
+                  <input
+                    id="create-pickup"
+                    list="driver-locations"
+                    required
+                    className="input"
+                    value={form.pickup}
+                    onChange={(e) => updateField("pickup", e.target.value)}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label" htmlFor="create-destination">Final Destination</label>
+                  <input
+                    id="create-destination"
+                    list="driver-locations"
+                    required
+                    className="input"
+                    value={form.destination}
+                    onChange={(e) => updateField("destination", e.target.value)}
+                  />
+                </div>
               </div>
 
-              <div className="swap-row">
+              <div className="swap-row" style={{ marginTop: "-0.35rem" }}>
                 <button
                   type="button"
                   className="swap-btn"
@@ -100,33 +145,59 @@ export default function OfferRide({ user }) {
                     setForm((p) => ({ ...p, pickup: p.destination, destination: p.pickup }))
                   }
                 >
-                  <ArrowUpDown size={13} /> Swap pickup & destination
+                  <ArrowUpDown size={13} /> Swap start & final destination
                 </button>
               </div>
 
               <div className="form-group">
-                <label className="form-label" htmlFor="create-destination">Destination</label>
-                <input
-                  id="create-destination"
-                  list="driver-locations"
-                  required
-                  className="input"
-                  value={form.destination}
-                  onChange={(e) => updateField("destination", e.target.value)}
-                />
-              </div>
-
-              <div className="form-group">
                 <label className="form-label" htmlFor="create-waypoints">
-                  Intermediate Waypoints (comma-separated)
+                  Intermediate Locations (Ordered Stops Along Your Way)
                 </label>
-                <input
-                  id="create-waypoints"
-                  className="input"
-                  placeholder="Patia Square, Jaydev Vihar, Master Canteen"
-                  value={form.waypoints}
-                  onChange={(e) => updateField("waypoints", e.target.value)}
-                />
+                <div style={{ display: "flex", gap: "0.5rem" }}>
+                  <input
+                    id="create-waypoints"
+                    list="driver-locations"
+                    className="input"
+                    placeholder="Add intermediate stop (e.g. Patia Square, Jaydev Vihar)"
+                    value={newWaypoint}
+                    onChange={(e) => setNewWaypoint(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddWaypoint();
+                      }
+                    }}
+                  />
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={handleAddWaypoint}>
+                    <Plus size={14} /> Add Stop
+                  </button>
+                </div>
+
+                {form.waypoints.length > 0 && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem", marginTop: "0.45rem" }}>
+                    {form.waypoints.map((wp, idx) => (
+                      <span key={`${wp}-${idx}`} className="badge badge-green" style={{ padding: "0.3rem 0.6rem" }}>
+                        {idx + 1}. {wp}
+                        <button
+                          type="button"
+                          aria-label={`Remove ${wp}`}
+                          onClick={() => handleRemoveWaypoint(idx)}
+                          style={{
+                            border: 0,
+                            background: "transparent",
+                            color: "inherit",
+                            cursor: "pointer",
+                            display: "inline-flex",
+                            padding: 0,
+                            marginLeft: "0.25rem"
+                          }}
+                        >
+                          <X size={12} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="form-grid form-grid-2">
@@ -157,12 +228,14 @@ export default function OfferRide({ user }) {
 
               <div className="form-grid form-grid-2">
                 <div className="form-group">
-                  <label className="form-label" htmlFor="create-seats">Total Seats</label>
+                  <label className="form-label" htmlFor="create-seats">
+                    Total Available Seats {form.vehicleType === "AUTO" ? "(Max 3 for Auto)" : "(Max 4)"}
+                  </label>
                   <input
                     id="create-seats"
                     type="number"
                     min={1}
-                    max={6}
+                    max={form.vehicleType === "AUTO" ? 3 : 4}
                     required
                     className="input"
                     value={form.totalSeats}
@@ -171,8 +244,16 @@ export default function OfferRide({ user }) {
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label" htmlFor="create-total-cost">
-                    Total Cost (INR ₹)
+                  <label className="form-label" htmlFor="create-total-cost" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span>Full-Car Fare (INR ₹)</span>
+                    <button
+                      type="button"
+                      className="swap-btn"
+                      onClick={() => updateField("estimatedCost", routeSummary.fullCarFareInr)}
+                      title={`Formula: MAX(100, 50 + ${routeSummary.distanceKm}*14 + ${routeSummary.durationMin}*1.5 + 10)`}
+                    >
+                      Use Suggested ₹{routeSummary.fullCarFareInr}
+                    </button>
                   </label>
                   <input
                     id="create-total-cost"
@@ -212,11 +293,22 @@ export default function OfferRide({ user }) {
                     value={form.vehicleType}
                     onChange={(e) => updateField("vehicleType", e.target.value)}
                   >
-                    <option value="CAR">Car</option>
-                    <option value="BIKE">Two-Wheeler</option>
-                    <option value="CAB_SPLIT">Cab Split</option>
+                    <option value="CAR">Normal Car (Petrol/Diesel)</option>
+                    <option value="EV">EV Vehicle ⚡ (Electric)</option>
+                    <option value="AUTO">Auto-Rickshaw (Max 3 seats)</option>
                   </select>
                 </div>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="create-vdetails">Vehicle Details</label>
+                <input
+                  id="create-vdetails"
+                  className="input"
+                  placeholder="e.g. Hyundai i20 White • OD-02-BZ-4821"
+                  value={form.vehicleDetails}
+                  onChange={(e) => updateField("vehicleDetails", e.target.value)}
+                />
               </div>
 
               <div className="form-group">
@@ -232,7 +324,9 @@ export default function OfferRide({ user }) {
               </div>
 
               <div style={{ fontSize: "0.78rem", color: "var(--slate-600)" }}>
-                Estimated cost sharing figures are informational only. No payment is processed on the platform.
+                Route estimate: ~{estDistKm} km • ~{routeSummary.durationMin} min • Suggested full-car fare ₹
+                {routeSummary.fullCarFareInr} (₹{routeSummary.perStudentFareInr}/student
+                {form.vehicleType === "EV" ? ` • ~${routeSummary.evEnergyKwh} kWh EV` : ""}).
               </div>
 
               <button type="submit" className="btn btn-primary" disabled={submitting}>
@@ -248,15 +342,17 @@ export default function OfferRide({ user }) {
             </datalist>
           </div>
 
-          <RideMap
-            pickup={form.pickup}
-            destination={form.destination}
-            waypoints={form.waypoints}
-            onPickLocation={(kind, loc) => updateField(kind === "pickup" ? "pickup" : "destination", loc)}
-            title="Live Route Preview"
-            subtitle="Click any map pin to set pickup or destination; sub-stops appear in amber"
-            height={540}
-          />
+          <div className="create-ride-map-aside">
+            <RideMap
+              pickup={form.pickup}
+              destination={form.destination}
+              waypoints={form.waypoints}
+              onPickLocation={(kind, loc) => updateField(kind === "pickup" ? "pickup" : "destination", loc)}
+              title="Route Preview"
+              subtitle="Click map pins to set start or destination"
+              height={320}
+            />
+          </div>
         </div>
       </div>
     </section>

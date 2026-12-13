@@ -159,9 +159,9 @@ export default function Profile({ user }) {
                     value={form.vehicleType}
                     onChange={(e) => setForm((p) => ({ ...p, vehicleType: e.target.value }))}
                   >
-                    <option value="CAR">Car</option>
-                    <option value="BIKE">Two-Wheeler</option>
-                    <option value="CAB_SPLIT">Shared Cab</option>
+                    <option value="CAR">Normal Car</option>
+                    <option value="EV">EV Vehicle ⚡</option>
+                    <option value="AUTO">Auto-Rickshaw (Max 3 seats)</option>
                   </select>
                 </div>
                 <div className="form-group">
