@@ -1,0 +1,22 @@
+{
+  "BOOKING_REQUEST": {
+    "subject": "New Seat Request - KIIT ShareRide",
+    "template": "{{passengerName}} ({{passengerRoll}}) requested {{seatsBooked}} seat(s) on your ride from {{origin}} to {{destination}} at {{departureTime}}."
+  },
+  "BOOKING_CONFIRMED": {
+    "subject": "Ride Confirmed - KIIT ShareRide",
+    "template": "Your booking for {{seatsBooked}} seat(s) from {{origin}} to {{destination}} with {{driverName}} is CONFIRMED."
+  },
+  "BOOKING_REJECTED": {
+    "subject": "Booking Declined - KIIT ShareRide",
+    "template": "Your seat request for {{origin}} -> {{destination}} was declined by the driver. Check Find Ride for other matches."
+  },
+  "RIDE_CANCELLED": {
+    "subject": "Ride Cancelled - KIIT ShareRide",
+    "template": "Heads up: {{driverName}} cancelled the ride from {{origin}} to {{destination}} scheduled for {{departureTime}}."
+  },
+  "DEPARTURE_REMINDER": {
+    "subject": "Upcoming Ride Reminder - KIIT ShareRide",
+    "template": "Reminder: Your KIIT ShareRide from {{origin}} to {{destination}} departs in 30 minutes!"
+  }
+}

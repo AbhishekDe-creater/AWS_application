@@ -1,0 +1,168 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Amazon DynamoDB Tables for KIIT ShareRide (Users, Rides, Bookings, Reports, Trips, Notifications)
+
+Resources:
+  UsersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: KIIT_ShareRide_Users
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: email
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: EmailIndex
+          KeySchema:
+            - AttributeName: email
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  RidesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: KIIT_ShareRide_Rides
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: rideId
+          AttributeType: S
+        - AttributeName: driverId
+          AttributeType: S
+        - AttributeName: status
+          AttributeType: S
+        - AttributeName: departureTime
+          AttributeType: S
+      KeySchema:
+        - AttributeName: rideId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: DriverIndex
+          KeySchema:
+            - AttributeName: driverId
+              KeyType: HASH
+            - AttributeName: departureTime
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: StatusDepartureIndex
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: departureTime
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  BookingsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: KIIT_ShareRide_Bookings
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: bookingId
+          AttributeType: S
+        - AttributeName: rideId
+          AttributeType: S
+        - AttributeName: passengerId
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: bookingId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: RideBookingsIndex
+          KeySchema:
+            - AttributeName: rideId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: PassengerBookingsIndex
+          KeySchema:
+            - AttributeName: passengerId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  ReportsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: KIIT_ShareRide_Reports
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: reportId
+          AttributeType: S
+        - AttributeName: reporterId
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: reportId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: ReporterIndex
+          KeySchema:
+            - AttributeName: reporterId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  TripsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: KIIT_ShareRide_Trips
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: tripId
+          AttributeType: S
+        - AttributeName: driverId
+          AttributeType: S
+        - AttributeName: rideId
+          AttributeType: S
+        - AttributeName: departureTime
+          AttributeType: S
+      KeySchema:
+        - AttributeName: tripId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: DriverTripsIndex
+          KeySchema:
+            - AttributeName: driverId
+              KeyType: HASH
+            - AttributeName: departureTime
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: RideTripIndex
+          KeySchema:
+            - AttributeName: rideId
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  NotificationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: KIIT_ShareRide_Notifications
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: notificationId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+        - AttributeName: notificationId
+          KeyType: RANGE

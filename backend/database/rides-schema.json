@@ -1,0 +1,87 @@
+{
+  "TableName": "KIIT_ShareRide_Rides",
+  "KeySchema": [
+    {
+      "AttributeName": "rideId",
+      "KeyType": "HASH"
+    }
+  ],
+  "AttributeDefinitions": [
+    {
+      "AttributeName": "rideId",
+      "AttributeType": "S"
+    },
+    {
+      "AttributeName": "driverId",
+      "AttributeType": "S"
+    },
+    {
+      "AttributeName": "status",
+      "AttributeType": "S"
+    },
+    {
+      "AttributeName": "departureTime",
+      "AttributeType": "S"
+    }
+  ],
+  "GlobalSecondaryIndexes": [
+    {
+      "IndexName": "DriverIndex",
+      "KeySchema": [
+        {
+          "AttributeName": "driverId",
+          "KeyType": "HASH"
+        },
+        {
+          "AttributeName": "departureTime",
+          "KeyType": "RANGE"
+        }
+      ],
+      "Projection": {
+        "ProjectionType": "ALL"
+      }
+    },
+    {
+      "IndexName": "StatusDepartureIndex",
+      "KeySchema": [
+        {
+          "AttributeName": "status",
+          "KeyType": "HASH"
+        },
+        {
+          "AttributeName": "departureTime",
+          "KeyType": "RANGE"
+        }
+      ],
+      "Projection": {
+        "ProjectionType": "ALL"
+      }
+    }
+  ],
+  "BillingMode": "PAY_PER_REQUEST",
+  "SampleItem": {
+    "rideId": "ride-1001",
+    "driverId": "stu-2205101",
+    "driverName": "Aarav Mohanty",
+    "driverRoll": "2205101",
+    "driverPhone": "+919876543210",
+    "driverRating": 4.9,
+    "origin": "KIIT Campus 15",
+    "destination": "Bhubaneswar Airport",
+    "waypoints": [
+      "Patia Square",
+      "Jaydev Vihar",
+      "Master Canteen"
+    ],
+    "departureTime": "2026-12-14T08:30:00.000Z",
+    "totalSeats": 3,
+    "availableSeats": 2,
+    "pricePerSeat": 90,
+    "vehicleType": "CAR",
+    "vehicleDetails": "Hyundai i20 (White) • OD-02-BZ-4821",
+    "instantBook": false,
+    "notes": "Meeting near Campus 15 Main Gate. Small cabin bags welcome.",
+    "status": "OPEN",
+    "createdAt": "2026-12-13T09:00:00.000Z"
+  }
+}

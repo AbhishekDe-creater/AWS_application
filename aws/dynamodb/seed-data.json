@@ -1,0 +1,40 @@
+{
+  "users": [
+    {
+      "userId": "stu-2205101",
+      "email": "2205101@kiit.ac.in",
+      "fullName": "Aarav Mohanty",
+      "rollNumber": "2205101",
+      "department": "School of Computer Engineering (CSE)",
+      "phone": "+919876543210",
+      "vehicle": {
+        "type": "CAR",
+        "model": "Hyundai i20 (White)",
+        "plateNumber": "OD-02-BZ-4821"
+      },
+      "rating": 4.9,
+      "ridesOffered": 14,
+      "ridesTaken": 3,
+      "co2SavedKg": 42.5,
+      "moneySavedInr": 2150
+    },
+    {
+      "userId": "stu-2205288",
+      "email": "2205288@kiit.ac.in",
+      "fullName": "Sneha Patnaik",
+      "rollNumber": "2205288",
+      "department": "School of Electronics Engineering (ECE)",
+      "phone": "+919876501122",
+      "vehicle": {
+        "type": "CAB_SPLIT",
+        "model": "Shared Cab / Auto",
+        "plateNumber": "N/A"
+      },
+      "rating": 4.8,
+      "ridesOffered": 6,
+      "ridesTaken": 9,
+      "co2SavedKg": 28.0,
+      "moneySavedInr": 1680
+    }
+  ]
+}

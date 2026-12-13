@@ -1,0 +1,38 @@
+{
+  "TableName": "KIIT_ShareRide_Users",
+  "KeySchema": [
+    { "AttributeName": "userId", "KeyType": "HASH" }
+  ],
+  "AttributeDefinitions": [
+    { "AttributeName": "userId", "AttributeType": "S" },
+    { "AttributeName": "email", "AttributeType": "S" }
+  ],
+  "GlobalSecondaryIndexes": [
+    {
+      "IndexName": "EmailIndex",
+      "KeySchema": [{ "AttributeName": "email", "KeyType": "HASH" }],
+      "Projection": { "ProjectionType": "ALL" }
+    }
+  ],
+  "BillingMode": "PAY_PER_REQUEST",
+  "SampleItem": {
+    "userId": "stu-2205101",
+    "email": "2205101@kiit.ac.in",
+    "fullName": "Aarav Mohanty",
+    "rollNumber": "2205101",
+    "department": "School of Computer Engineering (CSE)",
+    "phone": "+919876543210",
+    "hostel": "KP-7",
+    "vehicle": {
+      "type": "CAR",
+      "model": "Hyundai i20 (White)",
+      "plateNumber": "OD-02-BZ-4821"
+    },
+    "rating": 4.9,
+    "ridesOffered": 14,
+    "ridesTaken": 3,
+    "co2SavedKg": 42.5,
+    "moneySavedInr": 2150,
+    "createdAt": "2026-08-01T08:00:00.000Z"
+  }
+}

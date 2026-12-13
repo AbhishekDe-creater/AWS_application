@@ -1,0 +1,26 @@
+{
+  "TableName": "KIIT_ShareRide_Trips",
+  "KeySchema": [{ "AttributeName": "tripId", "KeyType": "HASH" }],
+  "AttributeDefinitions": [
+    { "AttributeName": "tripId", "AttributeType": "S" },
+    { "AttributeName": "driverId", "AttributeType": "S" },
+    { "AttributeName": "rideId", "AttributeType": "S" },
+    { "AttributeName": "departureTime", "AttributeType": "S" }
+  ],
+  "GlobalSecondaryIndexes": [
+    {
+      "IndexName": "DriverTripsIndex",
+      "KeySchema": [
+        { "AttributeName": "driverId", "KeyType": "HASH" },
+        { "AttributeName": "departureTime", "KeyType": "RANGE" }
+      ],
+      "Projection": { "ProjectionType": "ALL" }
+    },
+    {
+      "IndexName": "RideTripIndex",
+      "KeySchema": [{ "AttributeName": "rideId", "KeyType": "HASH" }],
+      "Projection": { "ProjectionType": "ALL" }
+    }
+  ],
+  "BillingMode": "PAY_PER_REQUEST"
+}

@@ -1,0 +1,26 @@
+{
+  "SenderEmail": "noreply@kiit-shareride.example.com",
+  "Region": "ap-south-1",
+  "Templates": {
+    "BOOKING_REQUEST": {
+      "Subject": "KIIT ShareRide: New Booking Request",
+      "Body": "{{passengerName}} requested {{seatsRequested}} seat(s) for {{pickup}} -> {{destination}} departing {{departureTime}}."
+    },
+    "BOOKING_ACCEPTED": {
+      "Subject": "KIIT ShareRide: Seat Booking Confirmed!",
+      "Body": "Your seat request for {{pickup}} -> {{destination}} with {{driverName}} has been ACCEPTED."
+    },
+    "BOOKING_REJECTED": {
+      "Subject": "KIIT ShareRide: Booking Request Declined",
+      "Body": "Your request for {{pickup}} -> {{destination}} was declined. Check Find Rides or the Term Break Board for other matches."
+    },
+    "RIDE_CANCELLED": {
+      "Subject": "KIIT ShareRide: Ride Cancelled by Driver",
+      "Body": "{{driverName}} cancelled the ride from {{pickup}} to {{destination}} scheduled for {{departureTime}}."
+    },
+    "TRIP_REMINDER": {
+      "Subject": "KIIT ShareRide: Upcoming Trip Reminder",
+      "Body": "Reminder: Your shared ride from {{pickup}} to {{destination}} departs soon!"
+    }
+  }
+}

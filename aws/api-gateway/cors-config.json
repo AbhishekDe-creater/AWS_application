@@ -1,0 +1,6 @@
+{
+  "AllowOrigins": ["http://localhost:5173", "https://*.amplifyapp.com"],
+  "AllowMethods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  "AllowHeaders": ["Content-Type", "Authorization", "X-Amz-Date", "X-Api-Key"],
+  "MaxAge": 3600
+}

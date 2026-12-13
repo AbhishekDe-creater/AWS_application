@@ -1,0 +1,50 @@
+{
+  "TableName": "KIIT_ShareRide_Bookings",
+  "KeySchema": [
+    { "AttributeName": "bookingId", "KeyType": "HASH" }
+  ],
+  "AttributeDefinitions": [
+    { "AttributeName": "bookingId", "AttributeType": "S" },
+    { "AttributeName": "rideId", "AttributeType": "S" },
+    { "AttributeName": "passengerId", "AttributeType": "S" },
+    { "AttributeName": "createdAt", "AttributeType": "S" }
+  ],
+  "GlobalSecondaryIndexes": [
+    {
+      "IndexName": "RideBookingsIndex",
+      "KeySchema": [
+        { "AttributeName": "rideId", "KeyType": "HASH" },
+        { "AttributeName": "createdAt", "KeyType": "RANGE" }
+      ],
+      "Projection": { "ProjectionType": "ALL" }
+    },
+    {
+      "IndexName": "PassengerBookingsIndex",
+      "KeySchema": [
+        { "AttributeName": "passengerId", "KeyType": "HASH" },
+        { "AttributeName": "createdAt", "KeyType": "RANGE" }
+      ],
+      "Projection": { "ProjectionType": "ALL" }
+    }
+  ],
+  "BillingMode": "PAY_PER_REQUEST",
+  "SampleItem": {
+    "bookingId": "bkg-9001",
+    "rideId": "ride-1001",
+    "driverId": "stu-2205101",
+    "driverName": "Aarav Mohanty",
+    "passengerId": "stu-2205288",
+    "passengerName": "Sneha Patnaik",
+    "passengerRoll": "2205288",
+    "passengerPhone": "+919876501122",
+    "origin": "KIIT Campus 15",
+    "destination": "Master Canteen Railway Station",
+    "departureTime": "2026-12-14T08:30:00.000Z",
+    "pickupPoint": "Patia Square",
+    "passengerNote": "Will wait outside Reliance Fresh at Patia Square.",
+    "seatsBooked": 1,
+    "totalFare": 90,
+    "status": "PENDING",
+    "createdAt": "2026-12-13T10:15:00.000Z"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "PoolName": "KIIT-ShareRide-StudentPool",
+  "UsernameAttributes": ["email"],
+  "AutoVerifiedAttributes": ["email"],
+  "MfaConfiguration": "OFF",
+  "Policies": {
+    "PasswordPolicy": {
+      "MinimumLength": 8,
+      "RequireUppercase": true,
+      "RequireLowercase": true,
+      "RequireNumbers": true,
+      "RequireSymbols": false,
+      "TemporaryPasswordValidityDays": 7
+    }
+  },
+  "Schema": [
+    { "Name": "email", "Required": true, "Mutable": false },
+    { "Name": "name", "Required": true, "Mutable": true },
+    { "Name": "phone_number", "Required": false, "Mutable": true },
+    { "Name": "custom:rollNumber", "AttributeDataType": "String", "Mutable": true },
+    { "Name": "custom:department", "AttributeDataType": "String", "Mutable": true }
+  ],
+  "AccountRecoverySetting": {
+    "RecoveryMechanisms": [
+      { "Priority": 1, "Name": "verified_email" }
+    ]
+  },
+  "VerificationMessageTemplate": {
+    "DefaultEmailOption": "CONFIRM_WITH_CODE",
+    "EmailSubject": "Verify your KIIT ShareRide Student Account",
+    "EmailMessage": "Welcome to KIIT ShareRide! Your student verification code is {####}."
+  },
+  "LambdaConfig": {
+    "PreSignUp": "arn:aws:lambda:ap-south-1:ACCOUNT_ID:function:kiit-shareride-pre-signup"
+  }
+}

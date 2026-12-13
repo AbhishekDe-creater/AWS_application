@@ -1,0 +1,529 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: KIIT ShareRide Serverless Backend (Cognito, API Gateway, Lambda, DynamoDB, SES, SNS, S3, EventBridge)
+
+Parameters:
+  AllowedEmailDomain:
+    Type: String
+    Default: kiit.ac.in
+  SesSenderEmail:
+    Type: String
+    Default: noreply@kiit.ac.in
+  CorsOrigin:
+    Type: String
+    Default: '*'
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    Timeout: 15
+    MemorySize: 256
+    Environment:
+      Variables:
+        APP_MODE: aws
+        ALLOWED_EMAIL_DOMAIN: !Ref AllowedEmailDomain
+        SES_SENDER_EMAIL: !Ref SesSenderEmail
+        COGNITO_USER_POOL_ID: !Ref StudentUserPool
+        COGNITO_CLIENT_ID: !Ref StudentUserPoolClient
+        USERS_TABLE: !Ref UsersTable
+        RIDES_TABLE: !Ref RidesTable
+        BOOKINGS_TABLE: !Ref BookingsTable
+        REPORTS_TABLE: !Ref ReportsTable
+        TRIPS_TABLE: !Ref TripsTable
+        NOTIFICATIONS_TABLE: !Ref NotificationsTable
+        SNS_RIDE_ALERTS_TOPIC_ARN: !Ref RideAlertsTopic
+
+Resources:
+  FrontendHostingBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      WebsiteConfiguration:
+        IndexDocument: index.html
+        ErrorDocument: index.html
+
+  PreSignUpValidatorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../../aws/cognito/
+      Handler: pre-signup-domain-validator.handler
+
+  StudentUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: KIIT-ShareRide-StudentPool
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      LambdaConfig:
+        PreSignUp: !GetAtt PreSignUpValidatorFunction.Arn
+      Schema:
+        - Name: email
+          Required: true
+          Mutable: false
+        - Name: name
+          Required: true
+          Mutable: true
+        - Name: role
+          AttributeDataType: String
+          Mutable: false
+        - Name: rollNumber
+          AttributeDataType: String
+          Mutable: true
+
+  PreSignUpPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref PreSignUpValidatorFunction
+      Principal: cognito-idp.amazonaws.com
+      SourceArn: !GetAtt StudentUserPool.Arn
+
+  StudentUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: kiit-shareride-web
+      UserPoolId: !Ref StudentUserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+
+  ShareRideApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      Cors:
+        AllowMethods: "'GET,POST,PUT,PATCH,DELETE,OPTIONS'"
+        AllowHeaders: "'Content-Type,Authorization'"
+        AllowOrigin: !Sub "'${CorsOrigin}'"
+      Auth:
+        DefaultAuthorizer: CognitoAuthorizer
+        Authorizers:
+          CognitoAuthorizer:
+            UserPoolArn: !GetAtt StudentUserPool.Arn
+
+  RideAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: kiit-shareride-alerts
+      DisplayName: KIIT ShareRide Alerts
+
+  UsersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: KIIT_ShareRide_Users
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: email
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: EmailIndex
+          KeySchema:
+            - AttributeName: email
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  RidesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: KIIT_ShareRide_Rides
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: rideId
+          AttributeType: S
+        - AttributeName: driverId
+          AttributeType: S
+        - AttributeName: status
+          AttributeType: S
+        - AttributeName: departureTime
+          AttributeType: S
+      KeySchema:
+        - AttributeName: rideId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: DriverIndex
+          KeySchema:
+            - AttributeName: driverId
+              KeyType: HASH
+            - AttributeName: departureTime
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: StatusDepartureIndex
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: departureTime
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  BookingsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: KIIT_ShareRide_Bookings
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: bookingId
+          AttributeType: S
+        - AttributeName: rideId
+          AttributeType: S
+        - AttributeName: passengerId
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: bookingId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: RideBookingsIndex
+          KeySchema:
+            - AttributeName: rideId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: PassengerBookingsIndex
+          KeySchema:
+            - AttributeName: passengerId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  ReportsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: KIIT_ShareRide_Reports
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: reportId
+          AttributeType: S
+        - AttributeName: reporterId
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: reportId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: ReporterIndex
+          KeySchema:
+            - AttributeName: reporterId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  TripsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: KIIT_ShareRide_Trips
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: tripId
+          AttributeType: S
+        - AttributeName: driverId
+          AttributeType: S
+        - AttributeName: rideId
+          AttributeType: S
+        - AttributeName: departureTime
+          AttributeType: S
+      KeySchema:
+        - AttributeName: tripId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: DriverTripsIndex
+          KeySchema:
+            - AttributeName: driverId
+              KeyType: HASH
+            - AttributeName: departureTime
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: RideTripIndex
+          KeySchema:
+            - AttributeName: rideId
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  NotificationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: KIIT_ShareRide_Notifications
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: notificationId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+        - AttributeName: notificationId
+          KeyType: RANGE
+
+  CreateRideFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../../backend/
+      Handler: functions/createRide/index.handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref RidesTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref TripsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref UsersTable }
+      Events:
+        PostRides:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/rides, Method: POST }
+
+  SearchRidesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../../backend/
+      Handler: functions/searchRides/index.handler
+      Policies:
+        - DynamoDBReadPolicy: { TableName: !Ref RidesTable }
+        - DynamoDBReadPolicy: { TableName: !Ref BookingsTable }
+      Events:
+        GetLocations:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ShareRideApi
+            Path: /api/locations
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        GetRides:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/rides, Method: GET }
+        SearchRides:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/rides/search, Method: GET }
+        MineRides:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/rides/mine, Method: GET }
+        MatchRides:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/rides/match, Method: GET }
+        GetRideById:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/rides/{id}, Method: GET }
+
+  AuthAndProfileFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../../backend/
+      Handler: functions/auth/index.handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref UsersTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref RidesTable }
+        - DynamoDBReadPolicy: { TableName: !Ref BookingsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref TripsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref ReportsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref NotificationsTable }
+        - Statement:
+            - Effect: Allow
+              Action:
+                - cognito-idp:SignUp
+                - cognito-idp:ConfirmSignUp
+                - cognito-idp:AdminConfirmSignUp
+                - cognito-idp:InitiateAuth
+                - cognito-idp:ForgotPassword
+                - cognito-idp:ConfirmForgotPassword
+                - ses:SendEmail
+                - sns:Publish
+              Resource: '*'
+      Events:
+        Register:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ShareRideApi
+            Path: /api/auth/register
+            Method: POST
+            Auth: { Authorizer: NONE }
+        VerifyEmail:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ShareRideApi
+            Path: /api/auth/verify-email
+            Method: POST
+            Auth: { Authorizer: NONE }
+        Login:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ShareRideApi
+            Path: /api/auth/login
+            Method: POST
+            Auth: { Authorizer: NONE }
+        ForgotPassword:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ShareRideApi
+            Path: /api/auth/forgot-password
+            Method: POST
+            Auth: { Authorizer: NONE }
+        ResetPassword:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ShareRideApi
+            Path: /api/auth/reset-password
+            Method: POST
+            Auth: { Authorizer: NONE }
+        SwitchRole:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/auth/switch-role, Method: POST }
+        Logout:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/auth/logout, Method: POST }
+        GetProfile:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/profile, Method: GET }
+        PatchProfile:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/profile, Method: PATCH }
+        GetUsersMe:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/users/me, Method: GET }
+        PutUsersMe:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/users/me, Method: PUT }
+        UpdateDriverLocation:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/driver/location, Method: PATCH }
+        GetActiveDrivers:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/drivers/active, Method: GET }
+
+  CancelRideFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../../backend/
+      Handler: functions/cancelRide/index.handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref RidesTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref BookingsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref TripsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref NotificationsTable }
+        - Statement:
+            - Effect: Allow
+              Action: [ses:SendEmail, sns:Publish]
+              Resource: '*'
+      Events:
+        PatchRide:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/rides/{id}, Method: PATCH }
+        DeleteRide:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/rides/{id}, Method: DELETE }
+
+  BookRideFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../../backend/
+      Handler: functions/bookRide/index.handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref RidesTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref BookingsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref NotificationsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref UsersTable }
+        - Statement:
+            - Effect: Allow
+              Action: [ses:SendEmail, sns:Publish]
+              Resource: '*'
+      Events:
+        CreateBooking:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/bookings, Method: POST }
+
+  ManageBookingFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../../backend/
+      Handler: functions/manageBooking/index.handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref RidesTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref BookingsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref TripsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref UsersTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref NotificationsTable }
+        - Statement:
+            - Effect: Allow
+              Action: [ses:SendEmail, sns:Publish]
+              Resource: '*'
+      Events:
+        GetMyBookings:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/bookings/my, Method: GET }
+        GetDriverBookings:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/bookings/driver, Method: GET }
+        AcceptBooking:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/bookings/{id}/accept, Method: PATCH }
+        RejectBooking:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/bookings/{id}/reject, Method: PATCH }
+        CancelBooking:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/bookings/{id}/cancel, Method: PATCH }
+        GetMyTrips:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/trips/my, Method: GET }
+        CompleteTrip:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/trips/{id}/complete, Method: PATCH }
+
+  NotificationsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../../backend/
+      Handler: functions/notifications/index.handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref NotificationsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref ReportsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref RidesTable }
+        - DynamoDBReadPolicy: { TableName: !Ref BookingsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref UsersTable }
+        - Statement:
+            - Effect: Allow
+              Action: [ses:SendEmail, sns:Publish]
+              Resource: '*'
+      Events:
+        GetNotifications:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/notifications, Method: GET }
+        MarkNotificationsRead:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/notifications, Method: PATCH }
+        CreateReport:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/reports, Method: POST }
+        GetReports:
+          Type: Api
+          Properties: { RestApiId: !Ref ShareRideApi, Path: /api/reports/my, Method: GET }
+        DepartureReminderSchedule:
+          Type: Schedule
+          Properties:
+            Schedule: rate(15 minutes)
+            Description: Sends SES/SNS departure reminders 30-45 minutes before ride start
+
+Outputs:
+  ApiEndpoint:
+    Value: !Sub 'https://${ShareRideApi}.execute-api.${AWS::Region}.amazonaws.com/prod/api'
+  FrontendBucketWebsiteUrl:
+    Value: !GetAtt FrontendHostingBucket.WebsiteURL
+  CognitoUserPoolId:
+    Value: !Ref StudentUserPool
+  CognitoClientId:
+    Value: !Ref StudentUserPoolClient

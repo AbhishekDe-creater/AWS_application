@@ -1,0 +1,17 @@
+{
+  "TopicName": "kiit-shareride-alerts",
+  "DisplayName": "KIIT ShareRide Alerts",
+  "Attributes": {
+    "FifoTopic": "false",
+    "DeliveryPolicy": {
+      "http": {
+        "defaultHealthyRetryPolicy": {
+          "minDelayTarget": 5,
+          "maxDelayTarget": 60,
+          "numRetries": 3,
+          "backoffFunction": "exponential"
+        }
+      }
+    }
+  }
+}

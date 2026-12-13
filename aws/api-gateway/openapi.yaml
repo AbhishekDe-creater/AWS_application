@@ -1,0 +1,96 @@
+openapi: 3.0.1
+info:
+  title: KIIT ShareRide API
+  version: 1.0.0
+  description: REST API powered by Amazon API Gateway, AWS Lambda, Cognito, DynamoDB, and SNS.
+paths:
+  /api/rides/search:
+    get:
+      summary: Search and rank matching rides
+      parameters:
+        - name: origin
+          in: query
+          schema: { type: string }
+        - name: destination
+          in: query
+          schema: { type: string }
+        - name: departureTime
+          in: query
+          schema: { type: string }
+        - name: seats
+          in: query
+          schema: { type: integer, default: 1 }
+      responses:
+        '200':
+          description: Ranked matching rides
+  /api/rides:
+    post:
+      summary: Offer a new ride
+      security:
+        - CognitoAuthorizer: []
+      responses:
+        '201':
+          description: Ride created
+  /api/rides/{rideId}/cancel:
+    post:
+      summary: Cancel an offered ride and notify all booked passengers via SNS
+      security:
+        - CognitoAuthorizer: []
+      parameters:
+        - name: rideId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Ride cancelled
+  /api/bookings:
+    get:
+      summary: List passenger bookings and incoming driver ride requests
+      security:
+        - CognitoAuthorizer: []
+      responses:
+        '200':
+          description: Bookings list
+    post:
+      summary: Request seats on a ride and notify driver via SNS
+      security:
+        - CognitoAuthorizer: []
+      responses:
+        '201':
+          description: Booking created
+  /api/bookings/{bookingId}:
+    patch:
+      summary: Approve, reject, or cancel a booking
+      security:
+        - CognitoAuthorizer: []
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Booking updated
+  /api/notifications:
+    get:
+      summary: Retrieve user notifications
+      security:
+        - CognitoAuthorizer: []
+      responses:
+        '200':
+          description: Notification list
+    patch:
+      summary: Mark notifications as read
+      security:
+        - CognitoAuthorizer: []
+      responses:
+        '200':
+          description: Notifications marked as read
+components:
+  securitySchemes:
+    CognitoAuthorizer:
+      type: apiKey
+      name: Authorization
+      in: header
+      x-amazon-apigateway-authtype: cognito_user_pools
